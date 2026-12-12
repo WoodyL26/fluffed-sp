@@ -1,0 +1,117 @@
+# Fluffed Sri Petaling — Menu & WhatsApp Order
+
+Customers open the link, pick items, and tap **Send order via WhatsApp**.
+WhatsApp opens with the order typed in, addressed to the cashier (016-236 1668).
+There is no payment and no server, only these files.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `menu.js` | **The menu.** Prices, items, add-ons, shop info, opening hours. This is the only file staff need to edit. |
+| `images/` | Product photos (`.jpg`) and the logo. |
+| `index.html`, `style.css`, `app.js` | The website itself. No need to touch these. |
+
+## Put it online with GitHub Pages (one time, about 10 minutes)
+
+1. Create a free account at https://github.com (or sign in).
+2. Click **+** (top right), then **New repository**.
+   - Repository name: `fluffed-menu`
+   - Choose **Public**. GitHub Pages is free only for public repositories.
+   - Click **Create repository**.
+3. On the new page, click **uploading an existing file**.
+4. Drag **everything inside** the `fluffed-menu` folder into the box: `index.html`, `style.css`, `app.js`, `menu.js`, `README.md` and the `images` folder.
+   Do not drag the folder itself. The files must be at the top level.
+5. Click **Commit changes**.
+6. Go to **Settings**, then **Pages** (left menu).
+   - Source: **Deploy from a branch**
+   - Branch: **main**, folder **/ (root)**, then click **Save**.
+7. Wait 1–2 minutes and refresh. GitHub shows your link:
+   `https://YOUR-USERNAME.github.io/fluffed-menu/`
+
+Send that link to customers on WhatsApp, Instagram and other channels.
+
+## Change the menu later
+
+1. Open the repository on github.com, then click `menu.js`.
+2. Click the **pencil icon** (Edit).
+3. Make the change. For example:
+   - Change a price: `price: 22,` → `price: 24,`
+   - Sold out today: add `soldOut: true,` to the item, e.g.
+     `{ id: "carbonara", name: "Duck Duck Carbonara", price: 32, soldOut: true, ...`
+     To sell it again, remove `soldOut: true,`.
+   - Hide an item completely: add `hidden: true,`
+4. Click **Commit changes**. The website updates in about 1 minute.
+
+Keep the commas, quotes and brackets as they are. If the page goes blank after an edit,
+a comma or quote is usually missing. Open the file's **History** on GitHub to see the last good version.
+
+## New items, seasonal items and news
+
+- **New badge:** add `tags: ["New"],` to an item. It gets a green "New" badge and also
+  appears in the row at the top of the menu.
+- **Seasonal badge:** add `tags: ["Seasonal"],` instead. It gets a pink "Seasonal" badge, and
+  seasonal items show first in the top row. The row is titled "What's New",
+  "Seasonal Specials" or "New & Seasonal", depending on which badges are in use.
+- **Start and end dates:** add `from: "2026-12-20",` and/or `until: "2027-01-05",` to an item.
+  It only shows on the menu between those dates (Malaysia time, both days included).
+  After `until`, the item disappears by itself.
+- **Remove a badge:** delete the `tags: ["New"],` part. The item stays on the menu.
+- **News banner:** edit `NEWS` near the top of `menu.js`:
+
+  ```js
+  const NEWS = [
+    { text: "🎄 Christmas specials are here!", until: "2026-12-31" },
+    { text: "Closed on 1 Jan for New Year", from: "2026-12-28", until: "2027-01-01" },
+  ];
+  ```
+
+  Each line is one message, and `from` and `until` are optional.
+  To remove the banner completely, leave it empty: `const NEWS = [];`
+- **Top row of photo cards:** currently switched off (`const SHOW_HIGHLIGHT_ROW = false;`),
+  because the Christmas section is already first on the menu. Set it to `true` to show a
+  swipeable row of every item tagged `"Christmas"`, `"Seasonal"` or `"New"`.
+  `HIGHLIGHT_TITLE` sets the row's title.
+- **Banner link:** add `link: "christmas"` (a section id) to a news line. Tapping the banner
+  then jumps to that section.
+- **Christmas 2026:** the "Christmas Specials" section is at the top of the menu. Every item in
+  it has `until: "2026-12-31"`, so the section, the row and the banner all disappear by
+  themselves on 1 Jan.
+
+## Dine-in only items, whole cakes, pick-2 options
+
+- `dineIn: true`: the item shows on the menu with its photo and description, but it can't be
+  added to an order. A "Dine-in only" note is shown instead. The price is optional.
+- `wholeCake: true`: set on the Whole Cakes section and on Velvet Cherry. When a customer adds
+  one, it asks for a postcard message, number of candles, plastic knife yes/no and birthday tag
+  yes/no. At checkout it also asks for a collection date and time. The WhatsApp message then
+  includes the full cake order form (cake, size, name, contact, message, candles, knife, tag,
+  collection date, time and venue).
+- `preorderDays: 2`: the earliest collection date is 2 days from today. The latest date is the
+  cake's `until` date, if it has one.
+- `pick: 2` on a `"many"` option group: the customer must tick exactly 2 (used for the cookie
+  gift box flavours).
+
+## Add or change a photo
+
+1. Make the photo small first: about 640 px wide, under 200 KB.
+2. In the repository, open the `images` folder, click **Add file**, then **Upload files**.
+3. In `menu.js`, set the item's `img: "your-photo-name.jpg",`
+
+## Opening hours
+
+Ordering is turned on only between `open` and `lastOrder` (Malaysia time), set in `menu.js`:
+
+```js
+hours: { open: "12:30", lastOrder: "22:15", close: "22:30" },
+```
+
+Outside these hours, customers can still browse the menu, but the Send button is turned off.
+
+## Good to know
+
+- Customers can edit the WhatsApp text before sending, so the cashier should check the total.
+- Website orders have no service charge or SST. The total shown is the final price.
+- Each waffle (savory and dessert) adds a RM2.50 takeaway box fee automatically. Change it with `boxFee:` in `menu.js`.
+- The pint bundle promo (2 pints 10% off, 3+ pints 20% off) is calculated automatically.
+- The repository is public, so anyone can see these files. Never put passwords or private information in it.

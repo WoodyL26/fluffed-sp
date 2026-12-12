@@ -1,0 +1,618 @@
+/* Fluffed — menu & WhatsApp order. Menu data lives in menu.js. */
+(() => {
+  "use strict";
+
+  const CART_KEY = "fluffed-cart-v1";
+  const CUSTOMER_KEY = "fluffed-customer-v1";
+  const $ = (sel, root = document) => root.querySelector(sel);
+
+  /* ---------- helpers ---------- */
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => "RM " + n.toFixed(2);
+  const short = (n) => (n == null ? "" : Number.isInteger(n) ? String(n) : n.toFixed(2));
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+  const to12 = (hhmm) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    return `${((h + 11) % 12) + 1}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`;
+  };
+
+  // today's date in Malaysia, e.g. "2026-12-12"; items/news with from/until only show inside that range
+  const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const live = (x) => !(x.from && TODAY < x.from) && !(x.until && TODAY > x.until);
+  const HIGHLIGHT_TAGS = ["Christmas", "Seasonal", "New"];
+  const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+  // index every item and resolve its option groups once
+  const ITEMS = new Map();
+  for (const cat of MENU) {
+    cat.items = cat.items.filter((i) => !i.hidden && live(i));
+    for (const item of cat.items) {
+      item.boxFee = item.boxFee ?? cat.boxFee ?? 0;
+      item.wholeCake = item.wholeCake ?? cat.wholeCake ?? false;
+      item.groups = (item.options || []).map((o) => (typeof o === "string" ? OPTIONS[o] : o)).filter(Boolean);
+      ITEMS.set(item.id, item);
+    }
+  }
+
+  /* ---------- opening hours (Malaysia time) ---------- */
+  function klMinutesNow() {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const get = (t) => Number(parts.find((p) => p.type === t).value);
+    return get("hour") * 60 + get("minute");
+  }
+  function isOpen() {
+    const now = klMinutesNow();
+    return now >= toMin(SHOP.hours.open) && now <= toMin(SHOP.hours.lastOrder);
+  }
+  function renderStatus() {
+    const el = $("#status");
+    if (isOpen()) {
+      el.textContent = `Open now · last call ${to12(SHOP.hours.lastOrder)}`;
+      el.classList.remove("is-closed");
+    } else {
+      el.textContent = `Closed · orders open at ${to12(SHOP.hours.open)}`;
+      el.classList.add("is-closed");
+    }
+  }
+
+  /* ---------- cart state ---------- */
+  // line: { key, id, sel: [[choiceIdx,...] per group], note, qty }
+  let cart = load(CART_KEY, []).filter((l) => ITEMS.has(l.id) && validSel(ITEMS.get(l.id), l.sel));
+  let customer = load(CUSTOMER_KEY, { name: "", phone: "" });
+
+  function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+  function save() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer)); } catch {} }
+  function validSel(item, sel) {
+    return Array.isArray(sel) && sel.length === item.groups.length &&
+      sel.every((s, g) => Array.isArray(s) && s.every((c) => item.groups[g].choices[c]));
+  }
+
+  function unitPrice(item, sel) {
+    let p = item.price;
+    sel.forEach((s, g) => s.forEach((c) => { p += item.groups[g].choices[c].price || 0; }));
+    return round2(p);
+  }
+  function isPint(item, sel) { return sel.some((s, g) => s.some((c) => item.groups[g].choices[c].pint)); }
+  function optionText(item, sel) {
+    const out = [];
+    sel.forEach((s, g) => s.forEach((c) => {
+      const ch = item.groups[g].choices[c];
+      if (ch.name === "As described") return;
+      out.push((ch.short || ch.name) + (ch.price && !ch.pint && !ch.size ? ` (+${short(ch.price)})` : ""));
+    }));
+    return out;
+  }
+
+  function totals() {
+    let subtotal = 0, pintQty = 0, pintSum = 0, count = 0, boxQty = 0, boxFee = 0;
+    for (const l of cart) {
+      const item = ITEMS.get(l.id);
+      const line = unitPrice(item, l.sel) * l.qty;
+      subtotal += line; count += l.qty;
+      if (item.boxFee) { boxQty += l.qty; boxFee += item.boxFee * l.qty; }
+      if (isPint(item, l.sel)) { pintQty += l.qty; pintSum += line; }
+    }
+    const rate = pintQty >= 3 ? 0.2 : pintQty === 2 ? 0.1 : 0;
+    const discount = round2(pintSum * rate);
+    boxFee = round2(boxFee);
+    return { count, subtotal: round2(subtotal), rate, discount, boxQty, boxFee, total: round2(subtotal - discount + boxFee) };
+  }
+
+  function addToCart(id, sel, note, qty, cake) {
+    const key = id + "|" + JSON.stringify(sel) + "|" + note.trim().toLowerCase() + (cake ? "|" + JSON.stringify(cake) : "");
+    const found = cart.find((l) => l.key === key);
+    if (found) found.qty += qty; else cart.push({ key, id, sel, note: note.trim(), qty, ...(cake ? { cake } : {}) });
+    save(); renderCartBar(true); renderBadges();
+  }
+
+  /* ---------- menu rendering ---------- */
+  function priceLabel(item) {
+    if (item.dineIn) return `${item.price ? `RM ${short(item.price)} ` : ""}<small>${item.price ? "· " : ""}dine-in only</small>`;
+    const size = item.groups.find((g) => g.name === "Size" && g.choices.some((c) => c.pint));
+    if (size) return `RM ${short(item.price)} <small>· pint RM ${short(item.price + size.choices.find((c) => c.pint).price)}</small>`;
+    const sizes = item.groups.find((g) => g.choices.some((c) => c.size));
+    if (sizes) return `<small>from</small> RM ${short(item.price)}`;
+    const temp = item.groups.find((g) => g === OPTIONS.temp);
+    if (temp) return `RM ${short(item.price)} <small>· iced ${short(item.price + temp.choices[1].price)}</small>`;
+    return `RM ${short(item.price)}`;
+  }
+
+  function tagHtml(item) {
+    const tags = [...(item.tags || [])];
+    if (item.soldOut) tags.unshift("Sold out");
+    if (!tags.length) return "";
+    return `<div class="tags">${tags.map((t) => `<span class="tag${t === "Sold out" ? " tag--soldout" : t === "Spicy" ? " tag--spicy" : t === "New" ? " tag--new" : t === "Seasonal" ? " tag--seasonal" : t === "Christmas" ? " tag--xmas" : ""}">${esc(t)}</span>`).join("")}</div>`;
+  }
+
+  function mediaHtml(item) {
+    return item.img
+      ? `<div class="item__media"><img src="images/${esc(item.img)}" alt="" loading="lazy" decoding="async" width="104" height="104"><span class="item__add" aria-hidden="true">+</span></div>`
+      : `<div class="item__media item__media--empty"><img src="images/logo.png" alt="" loading="lazy"><span class="item__add" aria-hidden="true">+</span></div>`;
+  }
+
+  function renderMenu() {
+    $("#tabs").innerHTML = MENU.filter((c) => c.items.length)
+      .map((c) => `<a class="tab" href="#${c.id}" data-tab="${c.id}">${esc(c.name)}</a>`).join("");
+
+    $("#menu").innerHTML = MENU.filter((c) => c.items.length).map((cat) => `
+      <section class="cat" id="${cat.id}" aria-labelledby="h-${cat.id}">
+        <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
+        ${cat.note ? `<p class="cat__note">${esc(cat.note)}</p>` : ""}
+        <div class="grid">
+          ${cat.items.map((item) => `
+            <button class="item${item.soldOut ? " is-soldout" : ""}${item.dineIn ? " is-dinein" : ""}" type="button" data-item="${item.id}" ${item.soldOut ? 'aria-disabled="true"' : ""}
+              aria-label="${esc(item.name)}${item.price ? `, RM ${short(item.price)}` : ""}${item.dineIn ? ", dine-in only" : ""}${item.soldOut ? ", sold out" : ""}">
+              <div>
+                ${tagHtml(item)}
+                <p class="item__name">${esc(item.name)}</p>
+                ${item.desc ? `<p class="item__desc">${esc(item.desc)}</p>` : ""}
+                ${item.allergens ? `<p class="allergen">Contains ${esc(item.allergens)}</p>` : ""}
+                <p class="item__price" style="margin:0">${priceLabel(item)}</p>
+                ${item.boxFee ? `<p class="boxfee">+ RM ${item.boxFee.toFixed(2)} takeaway box</p>` : ""}
+              </div>
+              ${mediaHtml(item)}
+            </button>`).join("")}
+        </div>
+      </section>`).join("");
+
+    $("#menu").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-item]");
+      if (!btn) return;
+      const item = ITEMS.get(btn.dataset.item);
+      if (item.soldOut) { toast("Sorry, this item is sold out today"); return; }
+      openItem(item);
+    });
+
+    setupScrollSpy();
+  }
+
+  /* ---------- news banner + New & Seasonal row ---------- */
+  function renderNews() {
+    const el = $("#news");
+    const list = (typeof NEWS === "undefined" ? [] : NEWS).filter((n) => n && n.text && live(n));
+    el.hidden = !list.length;
+    el.innerHTML = list.map((n) => n.link && MENU.some((c) => c.id === n.link && c.items.length)
+      ? `<p><a href="#${esc(n.link)}">${esc(n.text)} <span aria-hidden="true">›</span></a></p>`
+      : `<p>${esc(n.text)}</p>`).join("");
+  }
+
+  function renderHighlights() {
+    const el = $("#highlights");
+    if (typeof SHOW_HIGHLIGHT_ROW !== "undefined" && !SHOW_HIGHLIGHT_ROW) { el.hidden = true; return; }
+    const rank = (item) => Math.min(...(item.tags || []).map((t) => HIGHLIGHT_TAGS.indexOf(t)).filter((i) => i >= 0));
+    const picks = [...ITEMS.values()].filter((item) => (item.tags || []).some((t) => HIGHLIGHT_TAGS.includes(t)))
+      .sort((a, b) => rank(a) - rank(b));            // seasonal first, then new; menu order inside each
+    el.hidden = !picks.length;
+    if (!picks.length) return;
+    const title = (typeof HIGHLIGHT_TITLE === "string" && HIGHLIGHT_TITLE) ? esc(HIGHLIGHT_TITLE)
+      : picks.some((i) => !i.tags.includes("New")) && picks.some((i) => i.tags.includes("New")) ? "New &amp; Seasonal"
+      : picks[0].tags.includes("New") ? "What’s New" : "Seasonal Specials";
+    el.innerHTML = `
+      <h2 class="hl__title">${title}</h2>
+      <div class="hl__row">
+        ${picks.map((item) => `
+          <button class="hl__card${item.soldOut ? " is-soldout" : ""}" type="button" data-hl="${item.id}"
+            aria-label="${esc(item.name)}${item.price ? `, RM ${short(item.price)}` : ""}${item.dineIn ? ", dine-in only" : ""}${item.soldOut ? ", sold out" : ""}">
+            <span class="hl__media">${item.img ? `<img src="images/${esc(item.img)}" alt="" loading="lazy" decoding="async" width="150" height="150">` : `<img class="hl__logo" src="images/logo.png" alt="">`}</span>
+            ${tagHtml(item)}
+            <span class="hl__name">${esc(item.name)}</span>
+            <span class="hl__price">${priceLabel(item)}</span>
+          </button>`).join("")}
+      </div>`;
+    el.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-hl]");
+      if (!card) return;
+      const item = ITEMS.get(card.dataset.hl);
+      if (item.soldOut) { toast("Sorry, this item is sold out today"); return; }
+      openItem(item);
+    });
+  }
+
+  function renderBadges() {
+    const qty = {};
+    cart.forEach((l) => { qty[l.id] = (qty[l.id] || 0) + l.qty; });
+    document.querySelectorAll("[data-item]").forEach((btn) => {
+      const media = btn.querySelector(".item__media");
+      let badge = media.querySelector(".item__qty");
+      const n = qty[btn.dataset.item];
+      if (n) {
+        if (!badge) { badge = document.createElement("span"); badge.className = "item__qty"; media.appendChild(badge); }
+        badge.textContent = n;
+      } else if (badge) badge.remove();
+    });
+  }
+
+  function renderFooter() {
+    const maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Fluffed " + SHOP.address);
+    $("#footer").innerHTML = `
+      <h3>fluffed · ${esc(SHOP.branch.toLowerCase())}</h3>
+      <p><a href="${maps}" target="_blank" rel="noopener">${esc(SHOP.address)}</a></p>
+      <p>${esc(SHOP.hoursText)}</p>
+      <p>WhatsApp / call: <a href="tel:+${SHOP.whatsapp}">${esc(SHOP.phoneDisplay)}</a></p>
+      <p>Email: <a href="mailto:${esc(SHOP.email)}">${esc(SHOP.email)}</a></p>`;
+  }
+
+  // highlight the tab of the category on screen
+  function setupScrollSpy() {
+    const tabs = $("#tabs");
+    const setActive = (id) => {
+      tabs.querySelectorAll(".tab").forEach((t) => {
+        const on = t.dataset.tab === id;
+        t.classList.toggle("is-active", on);
+        if (on) tabs.scrollTo({ left: t.offsetLeft - 16, behavior: "smooth" });
+      });
+    };
+    const io = new IntersectionObserver((entries) => {
+      const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (vis[0]) setActive(vis[0].target.id);
+    }, { rootMargin: "-80px 0px -65% 0px" });
+    document.querySelectorAll(".cat").forEach((s) => io.observe(s));
+    setActive(MENU.find((c) => c.items.length).id);
+  }
+
+  /* ---------- bottom sheet ---------- */
+  const sheet = $("#sheet");
+  let lastFocus = null;
+
+  function openSheet(html) {
+    lastFocus = document.activeElement;
+    $("#sheet-body").innerHTML = html;
+    sheet.hidden = false;
+    document.body.classList.add("locked");
+    const panel = $(".sheet__panel", sheet);
+    panel.scrollTop = 0;
+    panel.focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    sheet.hidden = true;
+    document.body.classList.remove("locked");
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
+  }
+  sheet.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+
+  /* ---------- item sheet ---------- */
+  function openItem(item) {
+    if (item.dineIn) {
+      openSheet(`
+        ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
+        <div class="sheet__head" ${item.img ? "" : 'style="padding-top:56px"'}>
+          ${tagHtml(item)}
+          <h2 class="sheet__title" id="sheet-title">${esc(item.name)}</h2>
+          ${item.desc ? `<p class="sheet__desc">${esc(item.desc)}</p>` : ""}
+          ${item.allergens ? `<p class="allergen" style="margin:0">Contains ${esc(item.allergens)}</p>` : ""}
+        </div>
+        <p class="dinein-note">🍽️ Dine-in only — enjoy it at our café. It can’t be ordered for takeaway here.${item.price ? `<br>RM ${short(item.price)}, excluding service tax.` : ""}</p>`);
+      return;
+    }
+    const groups = item.groups.map((g, gi) => `
+      <fieldset class="group">
+        <legend class="sr-only">${esc(g.name)}</legend>
+        <p class="group__title">${esc(g.name)} <span class="group__hint">${g.type === "one" ? "Pick 1" : g.pick ? `Pick ${g.pick}` : "Optional"}</span></p>
+        ${g.choices.map((c, ci) => `
+          <label class="choice">
+            <input type="${g.type === "one" ? "radio" : "checkbox"}" name="g${gi}" value="${ci}" ${g.type === "one" && ci === 0 ? "checked" : ""}>
+            <span>${esc(c.name)}</span>
+            ${c.price ? `<em>+RM ${short(c.price)}</em>` : ""}
+          </label>`).join("")}
+      </fieldset>`).join("");
+
+    openSheet(`
+      ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
+      <div class="sheet__head" ${item.img ? "" : 'style="padding-top:56px"'}>
+        ${tagHtml(item)}
+        <h2 class="sheet__title" id="sheet-title">${esc(item.name)}</h2>
+        ${item.desc ? `<p class="sheet__desc">${esc(item.desc)}</p>` : ""}
+        ${item.allergens ? `<p class="allergen" style="margin:0">Contains ${esc(item.allergens)}</p>` : ""}
+        ${item.boxFee ? `<p class="boxfee">+ RM ${item.boxFee.toFixed(2)} takeaway box fee, added at checkout</p>` : ""}
+      </div>
+      <form id="item-form">
+        ${groups}
+        ${item.wholeCake ? `
+        <fieldset class="group">
+          <legend class="sr-only">Cake details</legend>
+          <p class="group__title">Cake details</p>
+          <label class="field field--inner"><span>Message <small class="muted">(complimentary Fluffed postcard, optional)</small></span>
+            <textarea name="cakeMsg" maxlength="150" placeholder="e.g. Merry Christmas, Mum!"></textarea></label>
+          <label class="field field--inner"><span>No. of candles <small class="muted">(optional)</small></span>
+            <input name="cakeCandles" maxlength="30" placeholder="e.g. 3, or number candles 2 & 5"></label>
+          <div class="yesno"><span>Plastic knife</span>
+            <label><input type="radio" name="cakeKnife" value="No" checked> No</label>
+            <label><input type="radio" name="cakeKnife" value="Yes"> Yes</label></div>
+          <div class="yesno"><span>Birthday tag</span>
+            <label><input type="radio" name="cakeTag" value="No" checked> No</label>
+            <label><input type="radio" name="cakeTag" value="Yes"> Yes</label></div>
+        </fieldset>` : ""}
+        <label class="field">
+          <span>Note for the kitchen <small style="font-weight:600;color:var(--ink-soft)">(optional)</small></span>
+          <textarea name="note" maxlength="120" placeholder="e.g. less ice, no coriander"></textarea>
+        </label>
+        <div class="addrow">
+          <div class="stepper" aria-label="Quantity">
+            <button type="button" data-step="-1" aria-label="Less">−</button>
+            <output id="qty">1</output>
+            <button type="button" data-step="1" aria-label="More">+</button>
+          </div>
+          <button class="btn" type="submit" id="add-btn">Add · ${money(item.price)}</button>
+        </div>
+      </form>`);
+
+    const form = $("#item-form");
+    let qty = 1;
+    const readSel = () => item.groups.map((g, gi) =>
+      [...form.querySelectorAll(`input[name="g${gi}"]:checked`)].map((i) => Number(i.value)));
+    const update = () => {
+      $("#qty").textContent = qty;
+      $("#add-btn").textContent = `Add ${qty > 1 ? qty + " " : ""}· ${money(unitPrice(item, readSel()) * qty)}`;
+    };
+    // groups with  pick: N  — stop at N ticks
+    const limitPicks = () => item.groups.forEach((g, gi) => {
+      if (!g.pick) return;
+      const boxes = [...form.querySelectorAll(`input[name="g${gi}"]`)];
+      const full = boxes.filter((b) => b.checked).length >= g.pick;
+      boxes.forEach((b) => { b.disabled = full && !b.checked; });
+    });
+    form.addEventListener("change", () => { limitPicks(); update(); });
+    form.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-step]");
+      if (!b) return;
+      qty = Math.min(20, Math.max(1, qty + Number(b.dataset.step)));
+      update();
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const sel = readSel();
+      const bad = item.groups.findIndex((g, gi) => g.pick && sel[gi].length !== g.pick);
+      if (bad >= 0) { toast(`Please ${item.groups[bad].name.toLowerCase()}`); return; }
+      const cake = item.wholeCake ? {
+        msg: form.cakeMsg.value.trim(), candles: form.cakeCandles.value.trim(),
+        knife: form.cakeKnife.value, tag: form.cakeTag.value } : null;
+      addToCart(item.id, sel, form.note.value, qty, cake);
+      closeSheet();
+      toast(`Added ${qty} × ${item.name}`);
+    });
+  }
+
+  /* ---------- cart bar + cart sheet ---------- */
+  function renderCartBar(bump) {
+    const t = totals();
+    const bar = $("#cartbar");
+    bar.hidden = t.count === 0;
+    $("#cartbar-count").textContent = t.count;
+    $("#cartbar-total").textContent = money(t.total);
+    if (bump) { bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump"); }
+  }
+  $("#cartbar").addEventListener("click", openCart);
+
+  function openCart() {
+    if (!cart.length) {
+      openSheet(`<div class="empty"><img src="images/logo.png" alt=""><p id="sheet-title">Your order is empty. Tap any item to add it.</p></div>`);
+      return;
+    }
+    const t = totals();
+    const open = isOpen();
+    const hasCake = cart.some((l) => ITEMS.get(l.id).wholeCake);
+    openSheet(`
+      <div class="cart__head"><h2 id="sheet-title">Your order</h2><button class="cart__clear" type="button" data-clear>Remove all</button></div>
+      <div class="lines">
+        ${cart.map((l, i) => {
+          const item = ITEMS.get(l.id);
+          const opts = optionText(item, l.sel);
+          return `
+          <div class="line">
+            <div>
+              <div class="line__name">${esc(item.name)}</div>
+              ${opts.length ? `<div class="line__opts">${esc(opts.join(", "))}</div>` : ""}
+              ${l.note ? `<div class="line__opts">Note: ${esc(l.note)}</div>` : ""}
+              ${l.cake ? `<div class="line__opts">${esc(cakeText(l.cake).join(" · "))}</div>` : ""}
+            </div>
+            <div class="line__price">${money(unitPrice(item, l.sel) * l.qty)}</div>
+            <div class="line__bottom">
+              <div class="stepper stepper--sm">
+                <button type="button" data-line="${i}" data-delta="-1" aria-label="One less ${esc(item.name)}">−</button>
+                <output>${l.qty}</output>
+                <button type="button" data-line="${i}" data-delta="1" aria-label="One more ${esc(item.name)}">+</button>
+              </div>
+              <button class="line__remove" type="button" data-remove="${i}">Remove</button>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div class="sums">
+        <div class="sum"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+        ${t.discount ? `<div class="sum sum--promo"><span>Pint bundle (${t.rate * 100}% off pints)</span><span>−${money(t.discount)}</span></div>` : ""}
+        ${t.boxFee ? `<div class="sum"><span>${esc(SHOP.boxFeeLabel)} (${t.boxQty} × RM ${(t.boxFee / t.boxQty).toFixed(2)})</span><span>${money(t.boxFee)}</span></div>` : ""}
+        <div class="sum sum--total"><span>Total</span><span>${money(t.total)}</span></div>
+      </div>
+      <form id="send-form" novalidate>
+        <label class="field" id="f-name">
+          <span>Your name</span>
+          <input name="name" autocomplete="name" maxlength="40" value="${esc(customer.name)}" placeholder="e.g. Aisyah" required>
+          <span class="field__err">Please enter your name.</span>
+        </label>
+        <label class="field" id="f-phone">
+          <span>Phone number</span>
+          <input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(customer.phone)}" placeholder="e.g. 012-345 6789" required>
+          <span class="field__err">Please enter a valid phone number.</span>
+        </label>
+        ${hasCake ? pickupHtml() : ""}
+        ${open ? "" : `<p class="closed-note">We’re closed right now. Orders open daily ${to12(SHOP.hours.open)} – ${to12(SHOP.hours.lastOrder)} (last call).</p>`}
+        <div class="sendrow">
+          <button class="btn btn--wa" type="submit" ${open ? "" : "disabled"}>${WA_ICON} Send order via WhatsApp</button>
+          <button class="btn btn--ghost" type="button" data-close>Add more items</button>
+        </div>
+      </form>`);
+
+    const body = $("#sheet-body");
+    body.onclick = (e) => {
+      if (e.target.closest("[data-clear]")) {
+        if (!confirm("Remove all items from your order?")) return;
+        cart = []; save(); renderCartBar(); renderBadges(); closeSheet();
+        toast("Order cleared");
+        return;
+      }
+      const step = e.target.closest("[data-delta]");
+      const rm = e.target.closest("[data-remove]");
+      if (!step && !rm) return;
+      const i = Number((step || rm).dataset.line ?? rm.dataset.remove);
+      if (rm) cart.splice(i, 1);
+      else { cart[i].qty += Number(step.dataset.delta); if (cart[i].qty < 1) cart.splice(i, 1); }
+      save(); renderCartBar(); renderBadges();
+      const y = $(".sheet__panel").scrollTop;
+      if (cart.length) { openCart(); $(".sheet__panel").scrollTop = y; } else closeSheet();
+    };
+
+    const form = $("#send-form");
+    form.addEventListener("input", () => {
+      customer = { name: form.name.value, phone: form.phone.value };
+      if (hasCake) pickup = { date: form.pdate.value, time: form.ptime.value };
+      save();
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = form.name.value.trim();
+      const phone = form.phone.value.trim();
+      const digits = phone.replace(/\D/g, "");
+      const okName = name.length >= 2;
+      const okPhone = digits.length >= 9 && digits.length <= 13;
+      $("#f-name").classList.toggle("is-invalid", !okName);
+      $("#f-phone").classList.toggle("is-invalid", !okPhone);
+      if (!okName) { form.name.focus(); return; }
+      if (!okPhone) { form.phone.focus(); return; }
+      if (hasCake) {
+        const r = pickupRange();
+        const okDate = form.pdate.value && form.pdate.value >= r.min && (!r.max || form.pdate.value <= r.max);
+        const okTime = !!form.ptime.value;
+        $("#f-pdate").classList.toggle("is-invalid", !okDate);
+        $("#f-ptime").classList.toggle("is-invalid", !okTime);
+        if (!okDate) { form.pdate.focus(); return; }
+        if (!okTime) { form.ptime.focus(); return; }
+      }
+      if (!isOpen()) { toast("Sorry, we’re closed right now"); return; }
+      sendWhatsApp(name, phone);
+    });
+  }
+
+  /* ---------- whole cake details + self pick-up ---------- */
+  let pickup = { date: "", time: "" };
+  const cakeText = (c) => [
+    `Message: ${c.msg || "-"}`, `Candles: ${c.candles || "-"}`, `Plastic knife: ${c.knife}`, `Birthday tag: ${c.tag}`];
+  function cakeSize(item, sel) {
+    const gi = item.groups.findIndex((g) => g.choices.some((c) => c.size));
+    return gi >= 0 ? item.groups[gi].choices[sel[gi][0]].name : (item.size || "-");
+  }
+  // earliest / latest collection date for the cakes in the order
+  function pickupRange() {
+    const cakes = cart.map((l) => ITEMS.get(l.id)).filter((i) => i.wholeCake);
+    const lead = Math.max(0, ...cakes.map((i) => i.preorderDays || 0));
+    const ends = cakes.map((i) => i.until).filter(Boolean).sort();
+    return { min: addDays(TODAY, lead), max: ends[0] || "", lead };
+  }
+  function pickupHtml() {
+    const r = pickupRange();
+    const slots = [];
+    for (let m = toMin(SHOP.hours.open); m <= toMin(SHOP.hours.lastOrder) - 15; m += 30) {
+      slots.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+    }
+    if (pickup.date && (pickup.date < r.min || (r.max && pickup.date > r.max))) pickup.date = "";
+    return `
+      <div class="pickup">
+        <p class="pickup__title">Whole cake — self pick-up at Fluffed ${esc(SHOP.branch)}</p>
+        ${r.lead ? `<p class="pickup__hint">Needs at least ${r.lead} days’ pre-order. Earliest pick-up: ${esc(niceDate(r.min))}.</p>` : ""}
+        <label class="field field--inner" id="f-pdate"><span>Collection date</span>
+          <input name="pdate" type="date" min="${r.min}" ${r.max ? `max="${r.max}"` : ""} value="${esc(pickup.date)}" required>
+          <span class="field__err">Please choose a date from ${esc(niceDate(r.min))}${r.max ? ` to ${esc(niceDate(r.max))}` : ""}.</span></label>
+        <label class="field field--inner" id="f-ptime"><span>Collection time</span>
+          <select name="ptime" required>
+            <option value="">Choose a time</option>
+            ${slots.map((t) => `<option value="${t}" ${pickup.time === t ? "selected" : ""}>${to12(t)}</option>`).join("")}
+          </select>
+          <span class="field__err">Please choose a time.</span></label>
+      </div>`;
+  }
+  const niceDate = (ymd) => new Date(ymd + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+  /* ---------- WhatsApp message ---------- */
+  function buildMessage(name, phone) {
+    const t = totals();
+    const lines = [
+      `*NEW ORDER — Fluffed ${SHOP.branch}*`,
+      `Name: ${name}`,
+      `Phone: ${phone}`,
+      "",
+    ];
+    cart.forEach((l, i) => {
+      const item = ITEMS.get(l.id);
+      lines.push(`${i + 1}. ${l.qty}x ${item.name} — ${money(unitPrice(item, l.sel) * l.qty)}`);
+      const opts = optionText(item, l.sel);
+      if (opts.length) lines.push(`    • ${opts.join(", ")}`);
+      if (l.note) lines.push(`    • Note: ${l.note}`);
+    });
+    const cakeLines = cart.filter((l) => ITEMS.get(l.id).wholeCake);
+    lines.push("", `Subtotal: ${money(t.subtotal)}`);
+    if (t.discount) lines.push(`Pint bundle ${t.rate * 100}% off: −${money(t.discount)}`);
+    if (t.boxFee) lines.push(`${SHOP.boxFeeLabel} (${t.boxQty} × RM ${(t.boxFee / t.boxQty).toFixed(2)}): ${money(t.boxFee)}`);
+    lines.push(`*Total: ${money(t.total)}*`);
+    if (cakeLines.length) {
+      cakeLines.forEach((l) => {
+        const item = ITEMS.get(l.id);
+        const c = l.cake || { msg: "", candles: "", knife: "No", tag: "No" };
+        lines.push("", "*WHOLE CAKE ORDER*",
+          `Cake: ${item.name}${l.qty > 1 ? ` (x${l.qty})` : ""}`,
+          `Size: ${cakeSize(item, l.sel)}`,
+          `Customer name: ${name}`,
+          `Customer contact no: ${phone}`,
+          `Message (complimentary Fluffed postcard): ${c.msg || "-"}`,
+          "",
+          `No. of candles: ${c.candles || "-"}`,
+          `Plastic knife: ${c.knife.toLowerCase()}`,
+          `Birthday tag: ${c.tag.toLowerCase()}`);
+      });
+      lines.push("", "*SELF PICK UP:*",
+        `Collection date: ${pickup.date ? niceDate(pickup.date) : "-"}`,
+        `Collection time: ${pickup.time ? to12(pickup.time) : "-"}`,
+        `Collection venue: ${SHOP.branch}`);
+    }
+    return lines.join("\n");
+  }
+
+  function sendWhatsApp(name, phone) {
+    const url = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(buildMessage(name, phone))}`;
+    const win = window.open(url, "_blank", "noopener");
+    if (!win) location.href = url;
+    openSheet(`
+      <div class="done">
+        <img src="images/logo.png" alt="" style="width:150px;margin:0 auto;mix-blend-mode:multiply">
+        <h2 id="sheet-title">Almost done!</h2>
+        <p>WhatsApp should open with your order typed in.<br><b>Press send in WhatsApp</b> so our cashier gets it.</p>
+        <div class="sendrow" style="margin:0">
+          <a class="btn btn--wa" href="${esc(url)}" target="_blank" rel="noopener">${WA_ICON} WhatsApp didn’t open? Tap here</a>
+          <button class="btn btn--ghost" type="button" id="new-order">Start a new order</button>
+        </div>
+      </div>`);
+    $("#new-order").onclick = () => { cart = []; save(); renderCartBar(); renderBadges(); closeSheet(); };
+  }
+
+  const WA_ICON = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.17.24-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.28Z"/></svg>`;
+
+  /* ---------- toast ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  /* ---------- start ---------- */
+  renderStatus();
+  setInterval(renderStatus, 60 * 1000);
+  renderNews();
+  renderMenu();
+  renderHighlights();
+  renderFooter();
+  renderCartBar();
+  renderBadges();
+})();

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fluffed Café &amp; Dessert Bar · Sri Petaling — Menu &amp; Order</title>
+  <meta name="description" content="Browse the Fluffed Sri Petaling menu and send your order to us on WhatsApp.">
+  <meta name="theme-color" content="#fbf8f3">
+  <meta property="og:title" content="Fluffed Café & Dessert Bar · Order on WhatsApp">
+  <meta property="og:description" content="Waffles, brunch, pasta, ice cream & drinks. Pick your favourites and send the order to us on WhatsApp.">
+  <meta property="og:image" content="images/logo.png">
+  <link rel="icon" href="images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2026-12-12e">
+  <script src="menu.js?v=2026-12-12e" defer></script>
+  <script src="app.js?v=2026-12-12e" defer></script>
+</head>
+<body>
+  <div class="news" id="news" role="note" hidden></div>
+
+  <header class="hero">
+    <img class="hero__logo" src="images/logo.png" alt="fluffed — café &amp; dessert bar">
+    <p class="hero__branch">Sri Petaling</p>
+    <p class="status" id="status" aria-live="polite"></p>
+    <p class="hero__how">Pick your items, then send the order to us on WhatsApp.</p>
+  </header>
+
+  <section class="hl" id="highlights" aria-label="New and seasonal items" hidden></section>
+
+  <nav class="tabs" id="tabs" aria-label="Menu categories"></nav>
+
+  <main id="menu" class="menu"></main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <!-- floating cart bar -->
+  <button class="cartbar" id="cartbar" type="button" hidden>
+    <span class="cartbar__count" id="cartbar-count">0</span>
+    <span class="cartbar__label">View order</span>
+    <span class="cartbar__total" id="cartbar-total">RM 0.00</span>
+  </button>
+
+  <!-- bottom sheet (item options + cart share it) -->
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet__backdrop" data-close></div>
+    <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+      <button class="sheet__close" type="button" data-close aria-label="Close">&times;</button>
+      <div class="sheet__body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
