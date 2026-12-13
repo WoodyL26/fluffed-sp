@@ -317,3 +317,13 @@ img[src$="logo.png"] { filter: brightness(1.06) contrast(1.25); mix-blend-mode: 
 .seg input:checked + span { background: var(--ink); color: #fff; }
 .seg input:focus-visible + span { outline: 2px solid var(--honey); }
 .sum__note { margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); }
+
+/* folded add-ons (hot food) */
+.fold { margin: 14px 20px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.fold summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; font-weight: 800; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary small { font-weight: 600; color: var(--ink-soft); }
+.fold__icon { display: inline-block; transition: transform .2s; }
+.fold[open] .fold__icon { transform: rotate(45deg); }
+.fold__count { font-style: normal; font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.fold .group { margin: 0 12px 12px; }

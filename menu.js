@@ -67,22 +67,28 @@ const OPTIONS = {
   pastaPenne: { name: "Pasta", type: "one", choices: [
     { name: "Penne", price: 0 }, { name: "Spaghetti", price: 0 } ] },
 
-  hotAddons: { name: "Add-ons", type: "many", choices: [
+  // Hot food add-ons: 4 groups, folded behind one "Add-ons" button (fold).
+  // Items use  options: ["hotAddons"]  to get all 4 groups.
+  hotAddons: ["hotProteins", "hotSides", "hotDips", "hotIceCream"],
+  hotProteins: { name: "Proteins", type: "many", fold: "Add-ons", choices: [
     { name: "Crispy beef bacon (55g)", price: 8 },
     { name: "Smoked duck (60g)", price: 5 },
     { name: "Smoked chicken sausage (1 pc)", price: 6 },
-    { name: "Scrambled eggs (2 eggs)", price: 6 },
+    { name: "Scrambled eggs (2 eggs)", price: 6 } ] },
+  hotSides: { name: "Sides", type: "many", fold: "Add-ons", choices: [
     { name: "Sautéed mushrooms (40g)", price: 5 },
     { name: "House fries (120g)", price: 5 },
-    { name: "Green salad with mango lime vinaigrette", price: 5 },
-    { name: "Sriracha mayo dip", price: 3 },
-    { name: "Ranch dip", price: 3 },
-    { name: "Honey butter sauce", price: 3 },
-    { name: "Truffle dip", price: 4 },
-    { name: "Tartar sauce", price: 4 },
-    { name: "Peruvian green sauce", price: 4 },
-    { name: "Milk ice cream (80g)", price: 7 },
-    { name: "Truffle ice cream (80g)", price: 9 } ] },
+    { name: "Green salad with mango lime vinaigrette", short: "Green salad", price: 5 } ] },
+  hotDips: { name: "Dips", type: "many", fold: "Add-ons", hint: "Extra portion · 50g", choices: [
+    { name: "Sriracha mayo", short: "Extra sriracha mayo", price: 3 },
+    { name: "Ranch dip", short: "Extra ranch dip", price: 3 },
+    { name: "Honey butter sauce", short: "Extra honey butter sauce", price: 3 },
+    { name: "Truffle dip", short: "Extra truffle dip", price: 4 },
+    { name: "Tartar sauce", short: "Extra tartar sauce", price: 4 },
+    { name: "Peruvian green sauce", short: "Extra Peruvian green sauce", price: 4 } ] },
+  hotIceCream: { name: "Ice cream", type: "many", fold: "Add-ons", hint: "80g", choices: [
+    { name: "Milk ice cream", price: 7 },
+    { name: "Truffle ice cream", price: 9 } ] },
 
   waffleStyle: { name: "Waffle style", type: "one", choices: [
     { name: "Original – crispy outside, fluffy inside", short: "Original", price: 0 },

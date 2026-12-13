@@ -34,7 +34,9 @@
     if (CAKES) cat.items = cat.items.filter((i) => i.wholeCake);
     for (const item of cat.items) {
       item.boxFee = item.boxFee ?? cat.boxFee ?? 0;
-      item.groups = (item.options || []).map((o) => (typeof o === "string" ? OPTIONS[o] : o)).filter(Boolean);
+      // an option can be a group, the name of one in OPTIONS, or a name that lists several (hotAddons)
+      const resolve = (o) => (typeof o === "string" ? resolve(OPTIONS[o]) : Array.isArray(o) ? o.flatMap(resolve) : o ? [o] : []);
+      item.groups = (item.options || []).flatMap(resolve);
       ITEMS.set(item.id, item);
     }
   }
@@ -309,17 +311,31 @@
         <p class="dinein-note">🍽️ Dine-in only — enjoy it at our café. It can’t be ordered for takeaway here.${item.price ? `<br>RM ${short(item.price)}, excluding service tax.` : ""}</p>`);
       return;
     }
-    const groups = item.groups.map((g, gi) => `
+    const groupHtml = (g, gi) => `
       <fieldset class="group">
         <legend class="sr-only">${esc(g.name)}</legend>
-        <p class="group__title">${esc(g.name)} <span class="group__hint">${g.type === "one" ? "Pick 1" : g.pick ? `Pick ${g.pick}` : "Optional"}</span></p>
+        <p class="group__title">${esc(g.name)} <span class="group__hint">${esc(g.hint || (g.type === "one" ? "Pick 1" : g.pick ? `Pick ${g.pick}` : "Optional"))}</span></p>
         ${g.choices.map((c, ci) => `
           <label class="choice">
             <input type="${g.type === "one" ? "radio" : "checkbox"}" name="g${gi}" value="${ci}" ${g.type === "one" && ci === 0 ? "checked" : ""}>
             <span>${esc(c.name)}</span>
             ${c.price ? `<em>+RM ${short(c.price)}</em>` : ""}
           </label>`).join("")}
-      </fieldset>`).join("");
+      </fieldset>`;
+    // groups with  fold: "Add-ons"  sit together behind one tap-to-open button
+    let groups = "";
+    for (let gi = 0; gi < item.groups.length; gi++) {
+      const fold = item.groups[gi].fold;
+      if (!fold) { groups += groupHtml(item.groups[gi], gi); continue; }
+      let inner = "";
+      for (; gi < item.groups.length && item.groups[gi].fold === fold; gi++) inner += groupHtml(item.groups[gi], gi);
+      gi--;
+      groups += `
+      <details class="fold">
+        <summary><span><b class="fold__icon" aria-hidden="true">＋</b> ${esc(fold)} <small>(optional)</small></span><em class="fold__count" data-fold="${esc(fold)}"></em></summary>
+        ${inner}
+      </details>`;
+    }
 
     openSheet(`
       ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
@@ -367,6 +383,12 @@
     const readSel = () => item.groups.map((g, gi) =>
       [...form.querySelectorAll(`input[name="g${gi}"]:checked`)].map((i) => Number(i.value)));
     const update = () => {
+      const sel = readSel();
+      form.querySelectorAll("[data-fold]").forEach((el) => {
+        let n = 0, rm = 0;
+        item.groups.forEach((g, gi) => { if (g.fold === el.dataset.fold) sel[gi].forEach((c) => { n++; rm += g.choices[c].price || 0; }); });
+        el.textContent = n ? `${n} added · +RM ${short(round2(rm))}` : "";
+      });
       $("#qty").textContent = qty;
       $("#add-btn").textContent = `Add ${qty > 1 ? qty + " " : ""}· ${money(unitPrice(item, readSel()) * qty)}`;
     };

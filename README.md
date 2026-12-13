@@ -112,6 +112,10 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
     DELIVERY: date, time, address, delivery fee charged separately).
 - `preorderDays: 2`: the earliest collection date is 2 days from today. The latest date is the
   cake's `until` date, if it has one.
+- Hot food add-ons are in 4 groups in `OPTIONS` in `menu.js`: `hotProteins`, `hotSides`,
+  `hotDips` and `hotIceCream`. Each has `fold: "Add-ons"`, so they sit together behind one
+  "＋ Add-ons" button that customers tap to open. To change an add-on price, edit it in its
+  group. Dishes get all 4 groups with `options: ["hotAddons"]`.
 - `pick: 2` on a `"many"` option group: the customer must tick exactly 2 (used for the cookie
   gift box flavours).
 
