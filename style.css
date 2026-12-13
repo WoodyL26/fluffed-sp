@@ -366,3 +366,4 @@ img[src$="logo.png"] { filter: brightness(1.06) contrast(1.25); mix-blend-mode: 
   flex: none; padding: 7px 12px; border: 1.5px dashed var(--honey); border-radius: 999px; background: #fff7e6;
   color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
 }
+.box__card.is-logo img { object-fit: contain; padding: 18%; background: var(--bg); }

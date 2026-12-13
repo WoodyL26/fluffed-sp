@@ -303,7 +303,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
 
   /* ---------- item sheet ---------- */
-  function openItem(item) {
+  function openItem(item, preset) {
     if (item.dineIn) {
       openSheet(`
         ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
@@ -410,6 +410,10 @@
       limitPicks(); update();
     });
     if (item.wholeCake) fillSlots(form.ptime, form.pdate.value);
+    if (preset) {
+      item.groups.forEach((g, gi) => form.querySelectorAll(`input[name="g${gi}"]`).forEach((inp) => { inp.checked = preset[gi].includes(Number(inp.value)); }));
+      limitPicks(); update();
+    }
     form.addEventListener("click", (e) => {
       const b = e.target.closest("[data-step]");
       if (!b) return;
@@ -714,14 +718,23 @@
     const cats = mood.startsWith("cat:") ? [mood.slice(4)]
       : mood === "food" ? [...BLIND_BOX.sweet, ...BLIND_BOX.savory] : BLIND_BOX[mood] || [];
     return MENU.filter((c) => cats.includes(c.id)).flatMap((c) => c.items)
-      .filter((i) => i.img && !i.soldOut && !i.dineIn && !i.wholeCake && !(i.tags || []).some((t) => SKIP_TAGS.includes(t)));
+      .filter((i) => (i.img || i.shuffleBy) && !i.soldOut && !i.dineIn && !i.wholeCake && !(i.tags || []).some((t) => SKIP_TAGS.includes(t)))
+      .flatMap(boxEntries);
+  }
+  // one entry per item; an item with  shuffleBy: "Flavour"  gives one entry per flavour, already chosen
+  function boxEntries(item) {
+    const base = { item, sel: defaultSel(item), name: item.name, img: item.img || "logo.png", key: item.id };
+    const gi = item.shuffleBy ? item.groups.findIndex((g) => g.name === item.shuffleBy) : -1;
+    if (gi < 0) return [base];
+    return item.groups[gi].choices.map((c, ci) => ({ ...base, key: `${item.id}#${ci}`,
+      sel: base.sel.map((s, g) => (g === gi ? [ci] : s)), name: `${item.name} · ${c.short || c.name}` }));
   }
   const lastPick = {};
   function pickFrom(pool, key) {
-    const choices = pool.length > 1 ? pool.filter((i) => i.id !== lastPick[key]) : pool;
-    const item = choices[Math.floor(Math.random() * choices.length)];
-    lastPick[key] = item.id;
-    return item;
+    const choices = pool.length > 1 ? pool.filter((e) => e.key !== lastPick[key]) : pool;
+    const entry = choices[Math.floor(Math.random() * choices.length)];
+    lastPick[key] = entry.key;
+    return entry;
   }
   // default options: first choice of each "pick 1" group, nothing ticked elsewhere
   const defaultSel = (item) => item.groups.map((g) => (g.type === "one" ? [0] : []));
@@ -758,27 +771,35 @@
     const total = reduce ? 0 : 14;
     const step = () => {
       if (ticks < total) {
-        cards.forEach((card, n) => { const pool = slots[n][1]; card.firstChild.src = "images/" + pool[Math.floor(Math.random() * pool.length)].img; });
+        cards.forEach((card, n) => {
+          const pool = slots[n][1], e = pool[Math.floor(Math.random() * pool.length)];
+          card.firstChild.src = "images/" + e.img;
+          card.classList.toggle("is-logo", !e.item.img);
+        });
         ticks++;
         setTimeout(step, 60 + ticks * ticks * 1.6);    // slows down like a wheel
         return;
       }
-      cards.forEach((card, n) => { card.firstChild.src = "images/" + picks[n].img; card.classList.remove("is-spinning"); card.classList.add("is-open"); });
+      cards.forEach((card, n) => {
+        card.firstChild.src = "images/" + picks[n].img;
+        card.classList.toggle("is-logo", !picks[n].item.img);
+        card.classList.remove("is-spinning"); card.classList.add("is-open");
+      });
       reveal(mood, picks);
     };
     step();
   }
 
   function reveal(mood, picks) {
-    const sum = round2(picks.reduce((a, i) => a + unitPrice(i, defaultSel(i)), 0));
+    const sum = round2(picks.reduce((a, p) => a + unitPrice(p.item, p.sel), 0));
     $(".box__title").textContent = picks.length > 1 ? "🎉 Your Fluffed combo!" : "🎉 Fluffed picked…";
     $("#box-result").innerHTML = `
-      ${picks.map((i, n) => `
+      ${picks.map((p, n) => `
         <div class="box__pick">
           <div>
-            <p class="box__name">${esc(i.name)}</p>
-            ${i.desc ? `<p class="box__desc">${esc(i.desc)}</p>` : ""}
-            <p class="box__price">${priceLabel(i)}</p>
+            <p class="box__name">${esc(p.name)}</p>
+            ${p.item.desc && !p.item.shuffleBy ? `<p class="box__desc">${esc(p.item.desc)}</p>` : ""}
+            <p class="box__price">${priceLabel(p.item)}</p>
           </div>
           <button class="box__more" type="button" data-see="${n}">Options ›</button>
         </div>`).join("")}
@@ -789,13 +810,13 @@
       </div>`;
     $("#sheet-body").onclick = (e) => {
       const see = e.target.closest("[data-see]");
-      if (see) { openItem(picks[Number(see.dataset.see)]); return; }
+      if (see) { const p = picks[Number(see.dataset.see)]; openItem(p.item, p.sel); return; }
       if (e.target.closest("[data-again]")) { shuffle(mood); return; }
       if (e.target.closest("[data-moods]")) { openBlindBox(); return; }
       if (e.target.closest("[data-addall]")) {
-        picks.forEach((i) => addToCart(i.id, defaultSel(i), "", 1, null));
+        picks.forEach((p) => addToCart(p.item.id, p.sel, "", 1, null));
         closeSheet();
-        toast(`Added ${picks.map((i) => i.name).join(" + ")}`);
+        toast(`Added ${picks.map((p) => p.name).join(" + ")}`);
       }
     };
   }

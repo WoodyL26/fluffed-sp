@@ -100,6 +100,9 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   Set `const BLIND_BOX = null;` to hide the button and the section Shuffle buttons.
 - It never picks Christmas or Seasonal items, whole cakes, dine-in only, sold-out items, or
   items without a photo.
+- `shuffleBy: "Flavour"` on an item (used on Teabag Tea) makes each flavour its own pick, for
+  example "Teabag Tea · Mango lichee", with that flavour already chosen. Such an item is picked
+  even without a photo (the logo shows instead).
 
 ## Dine-in only items, whole cakes, pick-2 options
 

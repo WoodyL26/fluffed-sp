@@ -13,6 +13,8 @@
                          It only shows between those dates (Malaysia time, both days included).
    - News banner:        edit NEWS below (each message can have its own from / until)
    - Dine-in only item:  add  dineIn: true  — shown on the menu, but customers can't order it here
+   - Shuffle by flavour: add  shuffleBy: "Flavour"  — the blind box treats each flavour as its own pick
+                         (used on Teabag Tea). Works even without a photo (shows the logo).
    - Whole cake:         add  wholeCake: true  — it moves to the cake page (cakes.html). Each cake asks for
                          postcard message, candles, knife, birthday tag and its own collection date / time
                          (preorderDays: 2 = earliest pickup in 2 days)
@@ -389,7 +391,7 @@ const MENU = [
   ]},
 
   { id: "tea", name: "Tea", items: [
-    { id: "teabag", name: "Teabag Tea", price: 10, desc: "Flowery Rose Tea, Earl Grey Blue Flower, Chamomile Serenity, Sencha Shokai, Moroccan Mint, Mango Lichee.", options: ["temp", { name: "Flavour", type: "one", choices: [
+    { id: "teabag", shuffleBy: "Flavour", name: "Teabag Tea", price: 10, desc: "Flowery Rose Tea, Earl Grey Blue Flower, Chamomile Serenity, Sencha Shokai, Moroccan Mint, Mango Lichee.", options: ["temp", { name: "Flavour", type: "one", choices: [
       { name: "Flowery rose tea", price: 0 }, { name: "Earl grey blue flower", price: 0 }, { name: "Chamomile serenity", price: 0 },
       { name: "Sencha shokai", price: 0 }, { name: "Moroccan mint", price: 0 }, { name: "Mango lichee", price: 0 } ] }] },
     { id: "london-fog", name: "London Fog", price: 15, img: "london-fog.jpg", desc: "Earl grey oat milk tea with earl grey foam.", options: ["temp"] },
