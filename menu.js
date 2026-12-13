@@ -268,7 +268,7 @@ const MENU = [
   ]},
 
   { id: "icecream", name: "Handcrafted Ice Cream", note: "Pint bundle promo: buy 2 pints 10% off, 3 pints & above 20% off — applied automatically.", items: [
-    { id: "ic-avocado", name: "Avocado", price: 11, img: "ic-avocado.jpg", tags: ["Outlet Exclusive"], options: [scoop(11, 36)] },
+    { id: "ic-avocado", name: "Avocado", price: 11, img: "ic-avocado.jpg", tags: ["Outlet Exclusive"], options: [scoop(11, 34)] },
     { id: "ic-hokeypokey", name: "Hokeypokey", price: 9, img: "ic-hokeypokey.jpg", options: [scoop(9, 29)] },
     { id: "ic-chocolate", name: "Black Chocolate", price: 9, img: "ic-chocolate.jpg", options: [scoop(9, 29)] },
     { id: "ic-vanilla", name: "Vanilla Mascarpone", price: 9, img: "ic-vanilla.jpg", options: [scoop(9, 29)] },
