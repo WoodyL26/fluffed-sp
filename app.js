@@ -2,7 +2,9 @@
 (() => {
   "use strict";
 
-  const CART_KEY = "fluffed-cart-v1";
+  // index.html = café menu, cakes.html = whole cake pre-orders (<body data-mode="cakes">)
+  const CAKES = document.body.dataset.mode === "cakes";
+  const CART_KEY = CAKES ? "fluffed-cake-cart-v1" : "fluffed-cart-v1";
   const CUSTOMER_KEY = "fluffed-customer-v1";
   const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -27,9 +29,11 @@
   const ITEMS = new Map();
   for (const cat of MENU) {
     cat.items = cat.items.filter((i) => !i.hidden && live(i));
+    for (const i of cat.items) i.wholeCake = i.wholeCake ?? cat.wholeCake ?? false;
+    // cake page: whole cakes only. Café menu: whole cakes open the cake page instead.
+    if (CAKES) cat.items = cat.items.filter((i) => i.wholeCake);
     for (const item of cat.items) {
       item.boxFee = item.boxFee ?? cat.boxFee ?? 0;
-      item.wholeCake = item.wholeCake ?? cat.wholeCake ?? false;
       item.groups = (item.options || []).map((o) => (typeof o === "string" ? OPTIONS[o] : o)).filter(Boolean);
       ITEMS.set(item.id, item);
     }
@@ -47,6 +51,11 @@
   }
   function renderStatus() {
     const el = $("#status");
+    if (CAKES) {
+      el.textContent = `Pre-order anytime · we reply ${to12(SHOP.hours.open)} – ${to12(SHOP.hours.close || "22:30")}`;
+      el.classList.remove("is-closed");
+      return;
+    }
     if (isOpen()) {
       el.textContent = `Open now · last call ${to12(SHOP.hours.lastOrder)}`;
       el.classList.remove("is-closed");
@@ -58,7 +67,8 @@
 
   /* ---------- cart state ---------- */
   // line: { key, id, sel: [[choiceIdx,...] per group], note, qty }
-  let cart = load(CART_KEY, []).filter((l) => ITEMS.has(l.id) && validSel(ITEMS.get(l.id), l.sel));
+  let cart = load(CART_KEY, []).filter((l) => ITEMS.has(l.id) && validSel(ITEMS.get(l.id), l.sel) &&
+    (CAKES || !ITEMS.get(l.id).wholeCake));   // whole cakes are ordered on the cake page only
   let customer = load(CUSTOMER_KEY, { name: "", phone: "" });
 
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
@@ -135,7 +145,16 @@
     $("#tabs").innerHTML = MENU.filter((c) => c.items.length)
       .map((c) => `<a class="tab" href="#${c.id}" data-tab="${c.id}">${esc(c.name)}</a>`).join("");
 
-    $("#menu").innerHTML = MENU.filter((c) => c.items.length).map((cat) => `
+    $("#menu").innerHTML = MENU.filter((c) => c.items.length).map((cat) => !CAKES && cat.wholeCake ? `
+      <section class="cat" id="${cat.id}" aria-labelledby="h-${cat.id}">
+        <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
+        <a class="cakelink" href="cakes.html">
+          <span class="cakelink__imgs">${cat.items.filter((i) => i.img).slice(0, 3).map((i) => `<img src="images/${esc(i.img)}" alt="" loading="lazy" decoding="async">`).join("")}</span>
+          <span class="cakelink__text"><b>🎂 Pre-order whole cakes</b>
+            <span>${cat.items.length} cakes · choose size, postcard message, candles and your own pick-up date &amp; time.</span></span>
+          <span class="cakelink__go">Order whole cakes ›</span>
+        </a>
+      </section>` : `
       <section class="cat" id="${cat.id}" aria-labelledby="h-${cat.id}">
         <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
         ${cat.note ? `<p class="cat__note">${esc(cat.note)}</p>` : ""}
@@ -161,6 +180,7 @@
       if (!btn) return;
       const item = ITEMS.get(btn.dataset.item);
       if (item.soldOut) { toast("Sorry, this item is sold out today"); return; }
+      if (!CAKES && item.wholeCake) { location.href = `cakes.html?item=${encodeURIComponent(item.id)}`; return; }
       openItem(item);
     });
 
@@ -170,7 +190,9 @@
   /* ---------- news banner + New & Seasonal row ---------- */
   function renderNews() {
     const el = $("#news");
-    const list = (typeof NEWS === "undefined" ? [] : NEWS).filter((n) => n && n.text && live(n));
+    const page = CAKES ? "cakes" : "menu";
+    const list = (typeof NEWS === "undefined" ? [] : NEWS)
+      .filter((n) => n && n.text && live(n) && [page, "both"].includes(n.page || "menu"));
     el.hidden = !list.length;
     el.innerHTML = list.map((n) => n.link && MENU.some((c) => c.id === n.link && c.items.length)
       ? `<p><a href="#${esc(n.link)}">${esc(n.text)} <span aria-hidden="true">›</span></a></p>`
@@ -179,7 +201,7 @@
 
   function renderHighlights() {
     const el = $("#highlights");
-    if (typeof SHOW_HIGHLIGHT_ROW !== "undefined" && !SHOW_HIGHLIGHT_ROW) { el.hidden = true; return; }
+    if (CAKES || (typeof SHOW_HIGHLIGHT_ROW !== "undefined" && !SHOW_HIGHLIGHT_ROW)) { el.hidden = true; return; }
     const rank = (item) => Math.min(...(item.tags || []).map((t) => HIGHLIGHT_TAGS.indexOf(t)).filter((i) => i >= 0));
     const picks = [...ITEMS.values()].filter((item) => (item.tags || []).some((t) => HIGHLIGHT_TAGS.includes(t)))
       .sort((a, b) => rank(a) - rank(b));            // seasonal first, then new; menu order inside each
@@ -307,7 +329,7 @@
         ${item.allergens ? `<p class="allergen" style="margin:0">Contains ${esc(item.allergens)}</p>` : ""}
         ${item.boxFee ? `<p class="boxfee">+ RM ${item.boxFee.toFixed(2)} takeaway box fee, added at checkout</p>` : ""}
       </div>
-      <form id="item-form">
+      <form id="item-form" novalidate>
         ${groups}
         ${item.wholeCake ? `
         <fieldset class="group">
@@ -323,10 +345,11 @@
           <div class="yesno"><span>Birthday tag</span>
             <label><input type="radio" name="cakeTag" value="No" checked> No</label>
             <label><input type="radio" name="cakeTag" value="Yes"> Yes</label></div>
-        </fieldset>` : ""}
+        </fieldset>
+        ${pickupHtml(item)}` : ""}
         <label class="field">
-          <span>Note for the kitchen <small style="font-weight:600;color:var(--ink-soft)">(optional)</small></span>
-          <textarea name="note" maxlength="120" placeholder="e.g. less ice, no coriander"></textarea>
+          <span>${item.wholeCake ? "Other requests" : "Note for the kitchen"} <small style="font-weight:600;color:var(--ink-soft)">(optional)</small></span>
+          <textarea name="note" maxlength="120" placeholder="${item.wholeCake ? "e.g. less sweet, gift wrap" : "e.g. less ice, no coriander"}"></textarea>
         </label>
         <div class="addrow">
           <div class="stepper" aria-label="Quantity">
@@ -353,7 +376,11 @@
       const full = boxes.filter((b) => b.checked).length >= g.pick;
       boxes.forEach((b) => { b.disabled = full && !b.checked; });
     });
-    form.addEventListener("change", () => { limitPicks(); update(); });
+    form.addEventListener("change", (e) => {
+      if (e.target.name === "pdate") fillSlots(form.ptime, form.pdate.value);
+      limitPicks(); update();
+    });
+    if (item.wholeCake) fillSlots(form.ptime, form.pdate.value);
     form.addEventListener("click", (e) => {
       const b = e.target.closest("[data-step]");
       if (!b) return;
@@ -365,9 +392,18 @@
       const sel = readSel();
       const bad = item.groups.findIndex((g, gi) => g.pick && sel[gi].length !== g.pick);
       if (bad >= 0) { toast(`Please ${item.groups[bad].name.toLowerCase()}`); return; }
-      const cake = item.wholeCake ? {
-        msg: form.cakeMsg.value.trim(), candles: form.cakeCandles.value.trim(),
-        knife: form.cakeKnife.value, tag: form.cakeTag.value } : null;
+      let cake = null;
+      if (item.wholeCake) {
+        const r = pickupRange(item);
+        const okDate = !!form.pdate.value && form.pdate.value >= r.min && (!r.max || form.pdate.value <= r.max);
+        const okTime = !!form.ptime.value;
+        $("#f-pdate").classList.toggle("is-invalid", !okDate);
+        $("#f-ptime").classList.toggle("is-invalid", !okTime);
+        if (!okDate) { form.pdate.focus(); toast("Please choose a collection date"); return; }
+        if (!okTime) { form.ptime.focus(); toast("Please choose a collection time"); return; }
+        cake = { msg: form.cakeMsg.value.trim(), candles: form.cakeCandles.value.trim(),
+          knife: form.cakeKnife.value, tag: form.cakeTag.value, date: form.pdate.value, time: form.ptime.value };
+      }
       addToCart(item.id, sel, form.note.value, qty, cake);
       closeSheet();
       toast(`Added ${qty} × ${item.name}`);
@@ -391,8 +427,7 @@
       return;
     }
     const t = totals();
-    const open = isOpen();
-    const hasCake = cart.some((l) => ITEMS.get(l.id).wholeCake);
+    const open = CAKES || isOpen();
     openSheet(`
       <div class="cart__head"><h2 id="sheet-title">Your order</h2><button class="cart__clear" type="button" data-clear>Remove all</button></div>
       <div class="lines">
@@ -405,7 +440,8 @@
               <div class="line__name">${esc(item.name)}</div>
               ${opts.length ? `<div class="line__opts">${esc(opts.join(", "))}</div>` : ""}
               ${l.note ? `<div class="line__opts">Note: ${esc(l.note)}</div>` : ""}
-              ${l.cake ? `<div class="line__opts">${esc(cakeText(l.cake).join(" · "))}</div>` : ""}
+              ${l.cake ? `<div class="line__opts">${esc(cakeText(l.cake).join(" · "))}</div>
+              <div class="line__pickup${pickupOk(l) ? "" : " is-bad"}">🗓️ Pick-up ${esc(pickupText(l.cake))}${pickupOk(l) ? "" : " — date no longer available, please remove and add again"}</div>` : ""}
             </div>
             <div class="line__price">${money(unitPrice(item, l.sel) * l.qty)}</div>
             <div class="line__bottom">
@@ -436,11 +472,10 @@
           <input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(customer.phone)}" placeholder="e.g. 012-345 6789" required>
           <span class="field__err">Please enter a valid phone number.</span>
         </label>
-        ${hasCake ? pickupHtml() : ""}
         ${open ? "" : `<p class="closed-note">We’re closed right now. Orders open daily ${to12(SHOP.hours.open)} – ${to12(SHOP.hours.lastOrder)} (last call).</p>`}
         <div class="sendrow">
           <button class="btn btn--wa" type="submit" ${open ? "" : "disabled"}>${WA_ICON} Send order via WhatsApp</button>
-          <button class="btn btn--ghost" type="button" data-close>Add more items</button>
+          <button class="btn btn--ghost" type="button" data-close>Add more ${CAKES ? "cakes" : "items"}</button>
         </div>
       </form>`);
 
@@ -466,7 +501,6 @@
     const form = $("#send-form");
     form.addEventListener("input", () => {
       customer = { name: form.name.value, phone: form.phone.value };
-      if (hasCake) pickup = { date: form.pdate.value, time: form.ptime.value };
       save();
     });
     form.addEventListener("submit", (e) => {
@@ -480,54 +514,55 @@
       $("#f-phone").classList.toggle("is-invalid", !okPhone);
       if (!okName) { form.name.focus(); return; }
       if (!okPhone) { form.phone.focus(); return; }
-      if (hasCake) {
-        const r = pickupRange();
-        const okDate = form.pdate.value && form.pdate.value >= r.min && (!r.max || form.pdate.value <= r.max);
-        const okTime = !!form.ptime.value;
-        $("#f-pdate").classList.toggle("is-invalid", !okDate);
-        $("#f-ptime").classList.toggle("is-invalid", !okTime);
-        if (!okDate) { form.pdate.focus(); return; }
-        if (!okTime) { form.ptime.focus(); return; }
-      }
-      if (!isOpen()) { toast("Sorry, we’re closed right now"); return; }
+      const late = cart.find((l) => l.cake && !pickupOk(l));
+      if (late) { toast(`Please remove ${ITEMS.get(late.id).name} and add it again with a new date`); return; }
+      if (!CAKES && !isOpen()) { toast("Sorry, we’re closed right now"); return; }
       sendWhatsApp(name, phone);
     });
   }
 
-  /* ---------- whole cake details + self pick-up ---------- */
-  let pickup = { date: "", time: "" };
+  /* ---------- whole cake details + self pick-up (one date & time per cake) ---------- */
   const cakeText = (c) => [
     `Message: ${c.msg || "-"}`, `Candles: ${c.candles || "-"}`, `Plastic knife: ${c.knife}`, `Birthday tag: ${c.tag}`];
+  const pickupText = (c) => (c.date ? niceDate(c.date) : "-") + (c.time ? `, ${to12(c.time)}` : "");
   function cakeSize(item, sel) {
     const gi = item.groups.findIndex((g) => g.choices.some((c) => c.size));
     return gi >= 0 ? item.groups[gi].choices[sel[gi][0]].name : (item.size || "-");
   }
-  // earliest / latest collection date for the cakes in the order
-  function pickupRange() {
-    const cakes = cart.map((l) => ITEMS.get(l.id)).filter((i) => i.wholeCake);
-    const lead = Math.max(0, ...cakes.map((i) => i.preorderDays || 0));
-    const ends = cakes.map((i) => i.until).filter(Boolean).sort();
-    return { min: addDays(TODAY, lead), max: ends[0] || "", lead };
+  // earliest / latest collection date for one cake
+  function pickupRange(item) {
+    const lead = item.preorderDays || 0;
+    return { min: addDays(TODAY, lead), max: item.until || "", lead };
   }
-  function pickupHtml() {
-    const r = pickupRange();
+  // still a valid date and time? (a saved order may be days old)
+  function pickupOk(l) {
+    if (!l.cake || !l.cake.date || !l.cake.time) return false;
+    const r = pickupRange(ITEMS.get(l.id));
+    if (l.cake.date < r.min || (r.max && l.cake.date > r.max)) return false;
+    return l.cake.date > TODAY || toMin(l.cake.time) >= klMinutesNow() + 60;
+  }
+  // 30-min slots in opening hours; for today, only slots at least 1 hour from now
+  function fillSlots(select, date) {
+    const keep = select.value;
     const slots = [];
     for (let m = toMin(SHOP.hours.open); m <= toMin(SHOP.hours.lastOrder) - 15; m += 30) {
+      if (date === TODAY && m < klMinutesNow() + 60) continue;
       slots.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
     }
-    if (pickup.date && (pickup.date < r.min || (r.max && pickup.date > r.max))) pickup.date = "";
+    select.innerHTML = `<option value="">${slots.length ? "Choose a time" : "No time left today — choose another date"}</option>` +
+      slots.map((t) => `<option value="${t}" ${keep === t ? "selected" : ""}>${to12(t)}</option>`).join("");
+  }
+  function pickupHtml(item) {
+    const r = pickupRange(item);
     return `
       <div class="pickup">
-        <p class="pickup__title">Whole cake — self pick-up at Fluffed ${esc(SHOP.branch)}</p>
+        <p class="pickup__title">Self pick-up at Fluffed ${esc(SHOP.branch)}</p>
         ${r.lead ? `<p class="pickup__hint">Needs at least ${r.lead} days’ pre-order. Earliest pick-up: ${esc(niceDate(r.min))}.</p>` : ""}
         <label class="field field--inner" id="f-pdate"><span>Collection date</span>
-          <input name="pdate" type="date" min="${r.min}" ${r.max ? `max="${r.max}"` : ""} value="${esc(pickup.date)}" required>
+          <input name="pdate" type="date" min="${r.min}" ${r.max ? `max="${r.max}"` : ""} required>
           <span class="field__err">Please choose a date from ${esc(niceDate(r.min))}${r.max ? ` to ${esc(niceDate(r.max))}` : ""}.</span></label>
         <label class="field field--inner" id="f-ptime"><span>Collection time</span>
-          <select name="ptime" required>
-            <option value="">Choose a time</option>
-            ${slots.map((t) => `<option value="${t}" ${pickup.time === t ? "selected" : ""}>${to12(t)}</option>`).join("")}
-          </select>
+          <select name="ptime" required></select>
           <span class="field__err">Please choose a time.</span></label>
       </div>`;
   }
@@ -537,7 +572,7 @@
   function buildMessage(name, phone) {
     const t = totals();
     const lines = [
-      `*NEW ORDER — Fluffed ${SHOP.branch}*`,
+      CAKES ? `*WHOLE CAKE PRE-ORDER — Fluffed ${SHOP.branch}*` : `*NEW ORDER — Fluffed ${SHOP.branch}*`,
       `Name: ${name}`,
       `Phone: ${phone}`,
       "",
@@ -547,7 +582,7 @@
       lines.push(`${i + 1}. ${l.qty}x ${item.name} — ${money(unitPrice(item, l.sel) * l.qty)}`);
       const opts = optionText(item, l.sel);
       if (opts.length) lines.push(`    • ${opts.join(", ")}`);
-      if (l.note) lines.push(`    • Note: ${l.note}`);
+      if (l.note && !item.wholeCake) lines.push(`    • Note: ${l.note}`);
     });
     const cakeLines = cart.filter((l) => ITEMS.get(l.id).wholeCake);
     lines.push("", `Subtotal: ${money(t.subtotal)}`);
@@ -567,12 +602,14 @@
           "",
           `No. of candles: ${c.candles || "-"}`,
           `Plastic knife: ${c.knife.toLowerCase()}`,
-          `Birthday tag: ${c.tag.toLowerCase()}`);
+          `Birthday tag: ${c.tag.toLowerCase()}`,
+          ...(l.note ? [`Other requests: ${l.note}`] : []),
+          "",
+          "*SELF PICK UP:*",
+          `Collection date: ${c.date ? niceDate(c.date) : "-"}`,
+          `Collection time: ${c.time ? to12(c.time) : "-"}`,
+          `Collection venue: ${SHOP.branch}`);
       });
-      lines.push("", "*SELF PICK UP:*",
-        `Collection date: ${pickup.date ? niceDate(pickup.date) : "-"}`,
-        `Collection time: ${pickup.time ? to12(pickup.time) : "-"}`,
-        `Collection venue: ${SHOP.branch}`);
     }
     return lines.join("\n");
   }
@@ -615,4 +652,6 @@
   renderFooter();
   renderCartBar();
   renderBadges();
+  const want = new URLSearchParams(location.search).get("item");
+  if (CAKES && want && ITEMS.has(want)) openItem(ITEMS.get(want));
 })();

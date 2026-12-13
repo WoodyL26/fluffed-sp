@@ -13,8 +13,9 @@
                          It only shows between those dates (Malaysia time, both days included).
    - News banner:        edit NEWS below (each message can have its own from / until)
    - Dine-in only item:  add  dineIn: true  — shown on the menu, but customers can't order it here
-   - Whole cake:         add  wholeCake: true  — the order asks for postcard message, candles,
-                         knife, birthday tag and collection date / time (preorderDays: 2 = earliest pickup in 2 days)
+   - Whole cake:         add  wholeCake: true  — it moves to the cake page (cakes.html). Each cake asks for
+                         postcard message, candles, knife, birthday tag and its own collection date / time
+                         (preorderDays: 2 = earliest pickup in 2 days)
    - Pick exactly N:     on a "many" option group add  pick: 2  (e.g. choose 2 cookie flavours)
 
    Save the file on GitHub and the website updates in about 1 minute.
@@ -35,7 +36,8 @@ const SHOP = {
 /* ---------- News banner (top of the page) ----------
    One line per message. Delete a line to remove it, or let "until" hide it.
    from / until are optional dates "YYYY-MM-DD" (both days included).
-   link is optional: a section id (e.g. "christmas") — tapping the banner jumps there. */
+   link is optional: a section id (e.g. "christmas") — tapping the banner jumps there.
+   page is optional: "menu" (default, café menu only), "cakes" (cake page only) or "both".  */
 const NEWS = [
   { text: "🎄 Christmas specials are here! Mon Cheri waffle, Velvet Cherry cake & Festive Cookies Gift Box — 1 to 31 Dec, while stocks last.", link: "christmas", from: "2026-12-01", until: "2026-12-31" },
 ];
@@ -302,7 +304,7 @@ const MENU = [
   ]},
 
   { id: "wholecakes", name: "Whole Cakes", wholeCake: true,
-    note: "5″ serves 3–5 · 7.5″ serves 6–8 · 10″ serves 10–15.\nImages are for illustration only — cake designs may be updated from time to time. Pick your collection date & time when you send the order.",
+    note: "5″ serves 3–5 · 7.5″ serves 6–8 · 10″ serves 10–15.\nImages are for illustration only — cake designs may be updated from time to time. Choose the collection date & time for each cake when you add it.",
     items: [
     { id: "whole-ferrero-bar", name: "Ferrero Bar", price: 85, img: "wc-ferrero-bar.jpg", desc: "Dark chocolate brownie, feulletine crunch, hazelnut cream cheese, hazelnut chocolate ganache.", options: [whole(85, 160, 280)] },
     { id: "whole-pistachio-raspberry-bar", name: "Pistachio Raspberry Bar", price: 85, img: "wc-pistachio-raspberry-bar.jpg", desc: "Tart raspberry cheesecake with crunchy pistachio crust, pistachio frangipane and fresh pomegranate. (Contains: Gelatin, pistachio, dairy, egg)", options: [whole(85, 160, 280)] },

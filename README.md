@@ -4,13 +4,22 @@ Customers open the link, pick items, and tap **Send order via WhatsApp**.
 WhatsApp opens with the order typed in, addressed to the cashier (016-236 1668).
 There is no payment and no server, only these files.
 
+There are two links:
+
+| Link | For |
+|---|---|
+| https://woodyl26.github.io/fluffed-sp/ | Café menu (dine-in / takeaway orders, opening hours only) |
+| https://woodyl26.github.io/fluffed-sp/cakes.html | Whole cake pre-orders for self pick-up (can be sent any time) |
+
+Each link has its own order, so a cake order never mixes with a café order.
+
 ## Files
 
 | File | What it is |
 |---|---|
 | `menu.js` | **The menu.** Prices, items, add-ons, shop info, opening hours. This is the only file staff need to edit. |
 | `images/` | Product photos (`.jpg`) and the logo. |
-| `index.html`, `style.css`, `app.js` | The website itself. No need to touch these. |
+| `index.html`, `cakes.html`, `style.css`, `app.js` | The website itself (café menu page and cake page). No need to touch these. |
 
 ## Put it online with GitHub Pages (one time, about 10 minutes)
 
@@ -66,7 +75,8 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   ];
   ```
 
-  Each line is one message, and `from` and `until` are optional.
+  Each line is one message, and `from` and `until` are optional. A news line shows on the café
+  menu only. Add `page: "cakes"` to show it on the cake page instead, or `page: "both"`.
   To remove the banner completely, leave it empty: `const NEWS = [];`
 - **Top row of photo cards:** currently switched off (`const SHOW_HIGHLIGHT_ROW = false;`),
   because the Christmas section is already first on the menu. Set it to `true` to show a
@@ -82,11 +92,17 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
 
 - `dineIn: true`: the item shows on the menu with its photo and description, but it can't be
   added to an order. A "Dine-in only" note is shown instead. The price is optional.
-- `wholeCake: true`: set on the Whole Cakes section and on Velvet Cherry. When a customer adds
-  one, it asks for a postcard message, number of candles, plastic knife yes/no and birthday tag
-  yes/no. At checkout it also asks for a collection date and time. The WhatsApp message then
-  includes the full cake order form (cake, size, name, contact, message, candles, knife, tag,
-  collection date, time and venue).
+- `wholeCake: true`: set on the Whole Cakes section and on Velvet Cherry. These cakes are
+  ordered on the cake page (`cakes.html`) only:
+  - On the café menu, the Whole Cakes section shows one "Order whole cakes" card that opens the
+    cake page. A whole cake in another section (Velvet Cherry) opens straight to that cake.
+  - When a customer adds a cake, it asks for a postcard message, number of candles, plastic
+    knife yes/no, birthday tag yes/no, and **its own collection date and time**. Two cakes can
+    have different pick-up times.
+  - Time slots are every 30 minutes from 12:30pm to 10pm. For today, only slots at least
+    1 hour from now are offered.
+  - The WhatsApp message repeats the full cake order form for each cake (cake, size, name,
+    contact, message, candles, knife, tag, then SELF PICK UP: date, time, venue).
 - `preorderDays: 2`: the earliest collection date is 2 days from today. The latest date is the
   cake's `until` date, if it has one.
 - `pick: 2` on a `"many"` option group: the customer must tick exactly 2 (used for the cookie
