@@ -116,6 +116,8 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   `hotDips` and `hotIceCream`. Each has `fold: "Add-ons"`, so they sit together behind one
   "＋ Add-ons" button that customers tap to open. To change an add-on price, edit it in its
   group. Dishes get all 4 groups with `options: ["hotAddons"]`.
+- Dessert waffle toppings work the same way: `topFruits`, `topSpreads`, `topSauces`, `topBits`
+  behind one "＋ Toppings" button. Waffles get all 4 with `options: ["waffleAddons"]`.
 - `pick: 2` on a `"many"` option group: the customer must tick exactly 2 (used for the cookie
   gift box flavours).
 

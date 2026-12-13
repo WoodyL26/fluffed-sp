@@ -105,14 +105,21 @@ const OPTIONS = {
   waffleMochi: { name: "Mochi waffle", type: "many", hint: "Optional · goes with any base", choices: [
     { name: "Make it a mochi waffle", short: "Mochi waffle", price: 3 } ] },
 
-  waffleAddons: { name: "Toppings", type: "many", choices: [
+  // Dessert waffle toppings: 4 groups, folded behind one "Toppings" button (fold).
+  // Items use  options: ["waffleAddons"]  to get all 4 groups.
+  waffleAddons: ["topFruits", "topSpreads", "topSauces", "topBits"],
+  topFruits: { name: "Fruits", type: "many", fold: "Toppings", choices: [
+    { name: "Fresh banana", price: 2 }, { name: "Strawberry slices", price: 3 },
+    { name: "Fresh blueberries", price: 3 }, { name: "Mango cubes", price: 3 } ] },
+  topSpreads: { name: "Spreads", type: "many", fold: "Toppings", choices: [
     { name: "Honey", price: 2 }, { name: "Maple syrup", price: 2 }, { name: "Salted caramel", price: 2 },
-    { name: "Kaya", price: 2 }, { name: "Peanut butter", price: 2 }, { name: "Fresh banana", price: 2 },
-    { name: "French butter", price: 3 }, { name: "Strawberry slices", price: 3 }, { name: "Fresh blueberries", price: 3 },
-    { name: "Mango cubes", price: 3 }, { name: "Almond crumble", price: 3 }, { name: "Honeycomb bits", price: 3 },
-    { name: "Peanut praline", price: 3 }, { name: "Kinako mochi", price: 3 }, { name: "Nutella sauce", price: 3 },
-    { name: "Espresso sauce", price: 3 }, { name: "Strawberry compote", price: 3 }, { name: "Blueberry compote", price: 3 },
-    { name: "Mango sauce", price: 3 }, { name: "Pistachio sauce", price: 5 } ] },
+    { name: "Kaya", price: 2 }, { name: "Peanut butter", price: 2 }, { name: "French butter", price: 3 } ] },
+  topSauces: { name: "Sauces", type: "many", fold: "Toppings", choices: [
+    { name: "Nutella sauce", price: 3 }, { name: "Espresso sauce", price: 3 }, { name: "Strawberry compote", price: 3 },
+    { name: "Blueberry compote", price: 3 }, { name: "Mango sauce", price: 3 }, { name: "Pistachio sauce", price: 5 } ] },
+  topBits: { name: "Bits", type: "many", fold: "Toppings", choices: [
+    { name: "Almond crumble", price: 3 }, { name: "Honeycomb bits", price: 3 },
+    { name: "Peanut praline", price: 3 }, { name: "Kinako mochi", price: 3 } ] },
 
   coffeeExtras: { name: "Extras", type: "many", choices: [
     { name: "Extra shot", price: 3 },
