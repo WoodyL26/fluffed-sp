@@ -61,12 +61,6 @@ const OPTIONS = {
   upsize: { name: "Upsize", type: "many", choices: [
     { name: "Upsize to full waffle", price: 3 } ] },
 
-  pasta: { name: "Pasta", type: "one", choices: [
-    { name: "Spaghetti", price: 0 }, { name: "Penne", price: 0 } ] },
-
-  pastaPenne: { name: "Pasta", type: "one", choices: [
-    { name: "Penne", price: 0 }, { name: "Spaghetti", price: 0 } ] },
-
   // Hot food add-ons: 4 groups, folded behind one "Add-ons" button (fold).
   // Items use  options: ["hotAddons"]  to get all 4 groups.
   hotAddons: ["hotProteins", "hotSides", "hotDips", "hotIceCream"],
@@ -205,17 +199,17 @@ const MENU = [
       desc: "Savory waffle, sriracha mayo crispy shrimps, scrambled eggs, green salad & fries.", options: ["dip", "upsize", "hotAddons"] },
   ]},
 
-  { id: "pasta", name: "Pasta", note: "Choice of spaghetti or penne.", items: [
+  { id: "pasta", name: "Pasta", items: [
     { id: "carbonara", name: "Duck Duck Carbonara", price: 32, img: "carbonara.jpg",
-      desc: "Smoked duck slices, grated cheese, carbonara sauce made with Grana Padano cheese, egg yolk & duck fat.", options: ["pasta", "hotAddons"] },
+      desc: "Spaghetti, smoked duck slices, grated cheese, carbonara sauce made with Grana Padano cheese, egg yolk & duck fat.", options: ["hotAddons"] },
     { id: "rose-penne", name: "Rosé Tomato Fried Chicken Penne", price: 28, img: "rose-penne.jpg",
-      desc: "Rosé tomato sauce, crispy fried chicken, Grana Padano cheese.", options: ["pastaPenne", "hotAddons"] },
+      desc: "Rosé tomato sauce, crispy fried chicken, Grana Padano cheese.", options: ["hotAddons"] },
     { id: "lemon-fish-spaghetti", name: "Lemon Garlic Crispy Fish Spaghetti", price: 28, img: "lemon-fish-spaghetti.jpg",
-      desc: "Dill infused lemon garlic oil, crispy fish fillet, fried capers, Grana Padano cheese.", options: ["pasta", "hotAddons"] },
+      desc: "Dill infused lemon garlic oil, crispy fish fillet, fried capers, Grana Padano cheese.", options: ["hotAddons"] },
     { id: "fungi-penne", name: "Four Fungi Truffle Penne", price: 29, img: "fungi-penne.jpg",
-      desc: "Creamy wild truffle sauce, shiitake, shimeiji & oyster mushroom, crispy tempura enoki, nori seaweed.", options: ["pastaPenne", "hotAddons"] },
+      desc: "Creamy wild truffle sauce, shiitake, shimeiji & oyster mushroom, crispy tempura enoki, nori seaweed.", options: ["hotAddons"] },
     { id: "tomyam-spaghetti", name: "Creamy Tomyam Spaghetti", price: 29, img: "tomyam-spaghetti.jpg", tags: ["Spicy"],
-      desc: "Creamy tomyam sauce, prawns, diced chicken, Grana Padano cheese, lime & coriander.", options: ["pasta", "hotAddons"] },
+      desc: "Creamy tomyam sauce, prawns, diced chicken, Grana Padano cheese, lime & coriander.", options: ["hotAddons"] },
   ]},
 
   { id: "burgers", name: "Brioche Burgers", note: "All burgers come with green salad & fries.", items: [
