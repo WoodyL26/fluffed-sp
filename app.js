@@ -303,7 +303,9 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
 
   /* ---------- item sheet ---------- */
-  function openItem(item, preset) {
+  // box: { done(sel, note), note } — opened from the blind box: the button keeps the options
+  // for that pick and goes back to the box, instead of adding to the order
+  function openItem(item, preset, box) {
     if (item.dineIn) {
       openSheet(`
         ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
@@ -352,6 +354,7 @@
         ${item.boxFee ? `<p class="boxfee">+ RM ${item.boxFee.toFixed(2)} takeaway box fee, added at checkout</p>` : ""}
       </div>
       <form id="item-form" novalidate>
+        ${box ? `<button class="box__back" type="button" data-backbox style="margin:0 0 8px">‹ Back to your picks</button>` : ""}
         ${groups}
         ${item.wholeCake ? `
         <fieldset class="group">
@@ -371,14 +374,14 @@
         ${pickupHtml(item)}` : ""}
         <label class="field">
           <span>${item.wholeCake ? "Other requests" : "Note for the kitchen"} <small style="font-weight:600;color:var(--ink-soft)">(optional)</small></span>
-          <textarea name="note" maxlength="120" placeholder="${item.wholeCake ? "e.g. less sweet, gift wrap" : "e.g. less ice, no coriander"}"></textarea>
+          <textarea name="note" maxlength="120" placeholder="${item.wholeCake ? "e.g. less sweet, gift wrap" : "e.g. less ice, no coriander"}">${box && box.note ? esc(box.note) : ""}</textarea>
         </label>
-        <div class="addrow">
-          <div class="stepper" aria-label="Quantity">
+        <div class="addrow"${box ? ' style="grid-template-columns:1fr"' : ""}>
+          ${box ? "" : `<div class="stepper" aria-label="Quantity">
             <button type="button" data-step="-1" aria-label="Less">−</button>
             <output id="qty">1</output>
             <button type="button" data-step="1" aria-label="More">+</button>
-          </div>
+          </div>`}
           <button class="btn" type="submit" id="add-btn">Add · ${money(item.price)}</button>
         </div>
       </form>`);
@@ -394,8 +397,9 @@
         item.groups.forEach((g, gi) => { if (g.fold === el.dataset.fold) sel[gi].forEach((c) => { n++; rm += g.choices[c].price || 0; }); });
         el.textContent = n ? `${n} added · +RM ${short(round2(rm))}` : "";
       });
-      $("#qty").textContent = qty;
-      $("#add-btn").textContent = `Add ${qty > 1 ? qty + " " : ""}· ${money(unitPrice(item, readSel()) * qty)}`;
+      if ($("#qty")) $("#qty").textContent = qty;
+      $("#add-btn").textContent = box ? `Use these options · ${money(unitPrice(item, readSel()))}`
+        : `Add ${qty > 1 ? qty + " " : ""}· ${money(unitPrice(item, readSel()) * qty)}`;
     };
     // groups with  pick: N  — stop at N ticks
     const limitPicks = () => item.groups.forEach((g, gi) => {
@@ -422,9 +426,11 @@
     syncPhoto();
     if (preset) {
       item.groups.forEach((g, gi) => form.querySelectorAll(`input[name="g${gi}"]`).forEach((inp) => { inp.checked = preset[gi].includes(Number(inp.value)); }));
-      limitPicks(); update(); syncPhoto();
+      limitPicks(); syncPhoto();
     }
+    update();
     form.addEventListener("click", (e) => {
+      if (box && e.target.closest("[data-backbox]")) { box.done(null); return; }
       const b = e.target.closest("[data-step]");
       if (!b) return;
       qty = Math.min(20, Math.max(1, qty + Number(b.dataset.step)));
@@ -455,6 +461,7 @@
           knife: form.cakeKnife.value, tag: form.cakeTag.value, date: form.pdate.value, time: form.ptime.value,
           mode, ...(mode === "delivery" ? { address } : {}) };
       }
+      if (box) { box.done(sel, form.note.value.trim()); return; }
       addToCart(item.id, sel, form.note.value, qty, cake);
       closeSheet();
       toast(`Added ${qty} × ${item.name}`);
@@ -748,6 +755,8 @@
   }
   // default options: first choice of each "pick 1" group, nothing ticked elsewhere
   const defaultSel = (item) => item.groups.map((g) => (g.type === "one" ? [0] : []));
+  // an item with a "pick 1" or "pick N" choice: the customer must choose its options before adding
+  const needsOptions = (item) => item.groups.some((g) => g.type === "one" || g.pick);
 
   function openBlindBox() {
     openSheet(`
@@ -765,7 +774,7 @@
   function shuffle(mood, kept = []) {
     const slots = mood === "surprise" ? [["food", boxPool("food")], ["drink", boxPool("drink")]] : [[mood, boxPool(mood)]];
     if (slots.some(([, pool]) => !pool.length)) { toast("Nothing to pick right now"); return; }
-    const picks = slots.map(([key, pool], n) => kept[n] || pickFrom(pool, key));
+    const picks = slots.map(([key, pool], n) => kept[n] || { ...pickFrom(pool, key), done: false, note: "" });
     const section = mood.startsWith("cat:") ? MENU.find((c) => c.id === mood.slice(4)) : null;
     openSheet(`
       <div class="box">
@@ -787,7 +796,7 @@
     };
     cards.forEach((card, n) => paint(card, kept[n] || slots[n][1][0]));
     let ticks = 0;
-    const total = reduce ? 0 : 14;
+    const total = reduce || picks.every((_, n) => kept[n]) ? 0 : 14;
     const step = () => {
       if (ticks < total) {
         cards.forEach((card, n) => {
@@ -811,17 +820,20 @@
 
   function reveal(mood, picks) {
     const sum = round2(picks.reduce((a, p) => a + unitPrice(p.item, p.sel), 0));
+    const waiting = (p) => needsOptions(p.item) && !p.done;
     $(".box__title").textContent = picks.length > 1 ? "🎉 Your Fluffed combo!" : "🎉 Fluffed picked…";
     $("#box-result").innerHTML = `
       ${picks.map((p, n) => `
-        <div class="box__pick">
+        <div class="box__pick" data-pick="${n}">
           <div>
             <p class="box__name">${esc(p.name)}</p>
             ${p.desc || (p.item.desc && !p.item.shuffleBy) ? `<p class="box__desc">${esc(p.desc || p.item.desc)}</p>` : ""}
-            <p class="box__price">${priceLabel(p.item)}</p>
+            ${p.done ? `<p class="box__opts">✓ ${esc([...optionText(p.item, p.sel), p.note && `Note: ${p.note}`].filter(Boolean).join(" · ") || "Options chosen")}</p>` : ""}
+            <p class="box__price">${p.done ? `RM ${short(unitPrice(p.item, p.sel))}` : priceLabel(p.item)}</p>
+            ${waiting(p) ? `<p class="box__need">Choose options to add this</p>` : ""}
           </div>
           <div class="box__btns">
-            <button class="box__more" type="button" data-see="${n}">Options ›</button>
+            <button class="box__more${waiting(p) ? " box__more--need" : ""}" type="button" data-see="${n}">${waiting(p) ? "Choose options ›" : p.done ? "Edit ›" : "Options ›"}</button>
             ${picks.length > 1 ? `<button class="box__more" type="button" data-reroll="${n}">🔀 Change</button>` : ""}
           </div>
         </div>`).join("")}
@@ -832,13 +844,28 @@
       </div>`;
     $("#sheet-body").onclick = (e) => {
       const see = e.target.closest("[data-see]");
-      if (see) { const p = picks[Number(see.dataset.see)]; openItem(p.item, p.sel); return; }
+      if (see) {
+        const n = Number(see.dataset.see), p = picks[n];
+        openItem(p.item, p.sel, { note: p.note, done: (sel, note) => {
+          if (sel) picks[n] = { ...p, sel, note, done: true };
+          shuffle(mood, picks);       // back to the box, nothing reshuffled
+        } });
+        return;
+      }
       if (e.target.closest("[data-again]")) { shuffle(mood); return; }
       const reroll = e.target.closest("[data-reroll]");
       if (reroll) { const n = Number(reroll.dataset.reroll); shuffle(mood, picks.map((p, i) => (i === n ? null : p))); return; }
       if (e.target.closest("[data-moods]")) { openBlindBox(); return; }
       if (e.target.closest("[data-addall]")) {
-        picks.forEach((p) => addToCart(p.item.id, p.sel, "", 1, null));
+        const n = picks.findIndex(waiting);
+        if (n >= 0) {
+          const row = document.querySelector(`[data-pick="${n}"]`);
+          row.classList.remove("is-need"); void row.offsetWidth; row.classList.add("is-need");
+          row.scrollIntoView({ block: "center", behavior: "smooth" });
+          toast(`Choose options for ${picks[n].name} first`);
+          return;
+        }
+        picks.forEach((p) => addToCart(p.item.id, p.sel, p.note || "", 1, null));
         closeSheet();
         toast(`Added ${picks.map((p) => p.name).join(" + ")}`);
       }
