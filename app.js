@@ -159,7 +159,10 @@
         </a>
       </section>` : `
       <section class="cat" id="${cat.id}" aria-labelledby="h-${cat.id}">
-        <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
+        <div class="cat__head">
+          <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
+          ${!CAKES && boxOn() && boxPool("cat:" + cat.id).length >= 2 ? `<button class="cat__shuffle" type="button" data-shuffle="${cat.id}" aria-label="Shuffle: let Fluffed pick from ${esc(cat.name)}">🎲 Shuffle</button>` : ""}
+        </div>
         ${cat.note ? `<p class="cat__note">${esc(cat.note)}</p>` : ""}
         <div class="grid">
           ${cat.items.map((item) => `
@@ -179,6 +182,8 @@
       </section>`).join("");
 
     $("#menu").addEventListener("click", (e) => {
+      const sh = e.target.closest("[data-shuffle]");
+      if (sh) { shuffle("cat:" + sh.dataset.shuffle); return; }
       const btn = e.target.closest("[data-item]");
       if (!btn) return;
       const item = ITEMS.get(btn.dataset.item);
@@ -703,8 +708,11 @@
     { id: "surprise", icon: "🎲", label: "Surprise me", sub: "1 food + 1 drink" },
   ];
   const SKIP_TAGS = ["Christmas", "Seasonal"];
+  const boxOn = () => typeof BLIND_BOX !== "undefined" && !!BLIND_BOX;
+  // mood = sweet / savory / drink / food, or "cat:<section id>" for one menu section
   function boxPool(mood) {
-    const cats = mood === "food" ? [...BLIND_BOX.sweet, ...BLIND_BOX.savory] : BLIND_BOX[mood] || [];
+    const cats = mood.startsWith("cat:") ? [mood.slice(4)]
+      : mood === "food" ? [...BLIND_BOX.sweet, ...BLIND_BOX.savory] : BLIND_BOX[mood] || [];
     return MENU.filter((c) => cats.includes(c.id)).flatMap((c) => c.items)
       .filter((i) => i.img && !i.soldOut && !i.dineIn && !i.wholeCake && !(i.tags || []).some((t) => SKIP_TAGS.includes(t)));
   }
@@ -734,9 +742,10 @@
     const slots = mood === "surprise" ? [["food", boxPool("food")], ["drink", boxPool("drink")]] : [[mood, boxPool(mood)]];
     if (slots.some(([, pool]) => !pool.length)) { toast("Nothing to pick right now"); return; }
     const picks = slots.map(([key, pool]) => pickFrom(pool, key));
+    const section = mood.startsWith("cat:") ? MENU.find((c) => c.id === mood.slice(4)) : null;
     openSheet(`
       <div class="box">
-        <p class="box__eyebrow">Fluffed blind box</p>
+        <p class="box__eyebrow">Fluffed blind box${section ? ` · ${esc(section.name)}` : ""}</p>
         <h2 class="box__title" id="sheet-title">Shuffling…</h2>
         <div class="box__cards box__cards--${picks.length}">
           ${picks.map((_, n) => `<div class="box__card is-spinning" data-slot="${n}"><img alt="" src="images/${esc(slots[n][1][0].img)}"></div>`).join("")}
@@ -776,7 +785,7 @@
       <div class="box__actions">
         <button class="btn" type="button" data-addall>Add ${picks.length > 1 ? "both" : "to order"} · ${money(sum)}</button>
         <button class="btn btn--ghost" type="button" data-again>🔀 Shuffle again</button>
-        <button class="box__back" type="button" data-moods>Change mood</button>
+        ${mood.startsWith("cat:") ? "" : `<button class="box__back" type="button" data-moods>Change mood</button>`}
       </div>`;
     $("#sheet-body").onclick = (e) => {
       const see = e.target.closest("[data-see]");
@@ -811,7 +820,7 @@
   renderCartBar();
   renderBadges();
   const pickBtn = $("#pickme");
-  if (pickBtn && !CAKES && typeof BLIND_BOX !== "undefined" && BLIND_BOX) {
+  if (pickBtn && !CAKES && boxOn()) {
     pickBtn.hidden = false;
     pickBtn.addEventListener("click", openBlindBox);
   }

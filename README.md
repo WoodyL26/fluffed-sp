@@ -94,8 +94,10 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   Something savory, A drink, or Surprise me = 1 food + 1 drink). The photos then shuffle, and
   it reveals a pick with "Add to order", "Options ›", "Shuffle again" and "Change mood".
 - "Add to order" uses the item's default options. "Options ›" opens the normal item screen.
+- Every menu section with 2 or more pickable items also has a "🎲 Shuffle" button beside its
+  title. It picks only from that section (for example only ice cream).
 - `BLIND_BOX` in `menu.js` lists which menu sections each mood picks from.
-  Set `const BLIND_BOX = null;` to hide the button.
+  Set `const BLIND_BOX = null;` to hide the button and the section Shuffle buttons.
 - It never picks Christmas or Seasonal items, whole cakes, dine-in only, sold-out items, or
   items without a photo.
 
