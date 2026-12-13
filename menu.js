@@ -94,12 +94,16 @@ const OPTIONS = {
     { name: "Original – crispy outside, fluffy inside", short: "Original", price: 0 },
     { name: "Toasted – maximum crispiness", short: "Toasted", price: 0 } ] },
 
-  waffleBase: { name: "Waffle base", type: "one", choices: [
+  // Waffle base: pick one flavour; mochi is a separate tick, so it can go with any flavour
+  // (e.g. pandan + mochi = +RM4). Items use  options: ["waffleBase"]  to get both groups.
+  waffleBase: ["waffleFlavour", "waffleMochi"],
+  waffleFlavour: { name: "Waffle base", type: "one", choices: [
     { name: "As described", price: 0 },
     { name: "Charcoal waffle", price: 1 },
     { name: "Pandan waffle", price: 1 },
-    { name: "Cocoa waffle", price: 1 },
-    { name: "Mochi waffle", price: 3 } ] },
+    { name: "Cocoa waffle", price: 1 } ] },
+  waffleMochi: { name: "Mochi waffle", type: "many", hint: "Optional · goes with any base", choices: [
+    { name: "Make it a mochi waffle", short: "Mochi waffle", price: 3 } ] },
 
   waffleAddons: { name: "Toppings", type: "many", choices: [
     { name: "Honey", price: 2 }, { name: "Maple syrup", price: 2 }, { name: "Salted caramel", price: 2 },
