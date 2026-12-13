@@ -225,8 +225,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .field textarea { min-height: 64px; resize: vertical; }
 .field input:focus, .field textarea:focus { outline: 2px solid var(--honey); border-color: transparent; }
 .field.is-invalid input { border-color: var(--danger); }
-.field__err { display: none; color: var(--danger); font-size: 13px; margin-top: 4px; font-weight: 700; }
+.field .field__err { display: none; color: var(--danger); font-size: 13px; margin: 4px 0 0; font-weight: 700; }
 .field.is-invalid .field__err { display: block; }
+/* iOS Safari gives date inputs a native width that ignores width:100% */
+.field input[type="date"] {
+  -webkit-appearance: none; appearance: none; display: block;
+  min-width: 0; max-width: 100%; min-height: 48px; text-align: left;
+}
+.field input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.field select { -webkit-appearance: none; appearance: none; min-height: 48px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23777' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 36px; }
 
 .addrow { display: flex; gap: 12px; align-items: center; margin: 18px 20px 0; }
 .stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
