@@ -404,15 +404,25 @@
       const full = boxes.filter((b) => b.checked).length >= g.pick;
       boxes.forEach((b) => { b.disabled = full && !b.checked; });
     });
+    // sheet photo follows a picked choice that has its own picture (e.g. tea flavours)
+    const photo = $(".sheet__photo");
+    const syncPhoto = () => {
+      if (!photo) return;
+      const sel = readSel();
+      const pic = item.groups.flatMap((g, gi) => sel[gi].map((c) => g.choices[c].img)).find(Boolean);
+      photo.src = "images/" + (pic || item.img);
+    };
     form.addEventListener("change", (e) => {
+      syncPhoto();
       if (e.target.name === "pdate") fillSlots(form.ptime, form.pdate.value);
       if (e.target.name === "pmode") setMode(form);
       limitPicks(); update();
     });
     if (item.wholeCake) fillSlots(form.ptime, form.pdate.value);
+    syncPhoto();
     if (preset) {
       item.groups.forEach((g, gi) => form.querySelectorAll(`input[name="g${gi}"]`).forEach((inp) => { inp.checked = preset[gi].includes(Number(inp.value)); }));
-      limitPicks(); update();
+      limitPicks(); update(); syncPhoto();
     }
     form.addEventListener("click", (e) => {
       const b = e.target.closest("[data-step]");
@@ -727,7 +737,7 @@
     const gi = item.shuffleBy ? item.groups.findIndex((g) => g.name === item.shuffleBy) : -1;
     if (gi < 0) return [base];
     return item.groups[gi].choices.map((c, ci) => ({ ...base, key: `${item.id}#${ci}`,
-      sel: base.sel.map((s, g) => (g === gi ? [ci] : s)), name: `${item.name} · ${c.short || c.name}` }));
+      sel: base.sel.map((s, g) => (g === gi ? [ci] : s)), name: `${item.name} · ${c.short || c.name}`, img: c.img || base.img }));
   }
   const lastPick = {};
   function pickFrom(pool, key) {

@@ -103,6 +103,10 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
 - `shuffleBy: "Flavour"` on an item (used on Teabag Tea) makes each flavour its own pick, for
   example "Teabag Tea · Mango lichee", with that flavour already chosen. Such an item is picked
   even without a photo (the logo shows instead).
+- Teabag Tea has drawn illustrations instead of photos (`images/tea-*.svg`): one for the menu
+  card and one per flavour (`img` on each flavour choice). The item screen and the shuffle show
+  the picture of the chosen flavour. To use a real photo later, change the `img` names in
+  `menu.js`.
 
 ## Dine-in only items, whole cakes, pick-2 options
 
