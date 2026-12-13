@@ -761,17 +761,18 @@
     $("#sheet-body").onclick = (e) => { const b = e.target.closest("[data-mood]"); if (b) shuffle(b.dataset.mood); };
   }
 
-  function shuffle(mood) {
+  // kept: picks to keep as they are (by slot), so only the other one is shuffled again
+  function shuffle(mood, kept = []) {
     const slots = mood === "surprise" ? [["food", boxPool("food")], ["drink", boxPool("drink")]] : [[mood, boxPool(mood)]];
     if (slots.some(([, pool]) => !pool.length)) { toast("Nothing to pick right now"); return; }
-    const picks = slots.map(([key, pool]) => pickFrom(pool, key));
+    const picks = slots.map(([key, pool], n) => kept[n] || pickFrom(pool, key));
     const section = mood.startsWith("cat:") ? MENU.find((c) => c.id === mood.slice(4)) : null;
     openSheet(`
       <div class="box">
         <p class="box__eyebrow">Fluffed blind box${section ? ` · ${esc(section.name)}` : ""}</p>
         <h2 class="box__title" id="sheet-title">Shuffling…</h2>
         <div class="box__cards box__cards--${picks.length}">
-          ${picks.map((_, n) => `<div class="box__card is-spinning" data-slot="${n}"><img alt=""><span class="box__label"></span></div>`).join("")}
+          ${picks.map((_, n) => `<div class="box__card ${kept[n] ? "is-kept" : "is-spinning"}" data-slot="${n}"><img alt=""><span class="box__label"></span></div>`).join("")}
         </div>
         <div id="box-result" aria-live="polite"></div>
       </div>`);
@@ -784,12 +785,13 @@
       const [main, ...rest] = e.name.split(" · ");
       card.lastChild.innerHTML = rest.length ? `<small>${esc(main)}</small>${esc(rest.join(" · "))}` : esc(main);
     };
-    cards.forEach((card, n) => paint(card, slots[n][1][0]));
+    cards.forEach((card, n) => paint(card, kept[n] || slots[n][1][0]));
     let ticks = 0;
     const total = reduce ? 0 : 14;
     const step = () => {
       if (ticks < total) {
         cards.forEach((card, n) => {
+          if (kept[n]) return;
           const pool = slots[n][1], e = pool[Math.floor(Math.random() * pool.length)];
           paint(card, e);
         });
@@ -799,6 +801,7 @@
       }
       cards.forEach((card, n) => {
         paint(card, picks[n]);
+        if (kept[n]) return;
         card.classList.remove("is-spinning"); card.classList.add("is-open");
       });
       reveal(mood, picks);
@@ -817,17 +820,22 @@
             ${p.desc || (p.item.desc && !p.item.shuffleBy) ? `<p class="box__desc">${esc(p.desc || p.item.desc)}</p>` : ""}
             <p class="box__price">${priceLabel(p.item)}</p>
           </div>
-          <button class="box__more" type="button" data-see="${n}">Options ›</button>
+          <div class="box__btns">
+            <button class="box__more" type="button" data-see="${n}">Options ›</button>
+            ${picks.length > 1 ? `<button class="box__more" type="button" data-reroll="${n}">🔀 Change</button>` : ""}
+          </div>
         </div>`).join("")}
       <div class="box__actions">
         <button class="btn" type="button" data-addall>Add ${picks.length > 1 ? "both" : "to order"} · ${money(sum)}</button>
-        <button class="btn btn--ghost" type="button" data-again>🔀 Shuffle again</button>
+        <button class="btn btn--ghost" type="button" data-again>🔀 Shuffle ${picks.length > 1 ? "both" : "again"}</button>
         ${mood.startsWith("cat:") ? "" : `<button class="box__back" type="button" data-moods>Change mood</button>`}
       </div>`;
     $("#sheet-body").onclick = (e) => {
       const see = e.target.closest("[data-see]");
       if (see) { const p = picks[Number(see.dataset.see)]; openItem(p.item, p.sel); return; }
       if (e.target.closest("[data-again]")) { shuffle(mood); return; }
+      const reroll = e.target.closest("[data-reroll]");
+      if (reroll) { const n = Number(reroll.dataset.reroll); shuffle(mood, picks.map((p, i) => (i === n ? null : p))); return; }
       if (e.target.closest("[data-moods]")) { openBlindBox(); return; }
       if (e.target.closest("[data-addall]")) {
         picks.forEach((p) => addToCart(p.item.id, p.sel, "", 1, null));

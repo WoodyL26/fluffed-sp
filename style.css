@@ -357,6 +357,7 @@ img[src$="logo.png"] { filter: brightness(1.06) contrast(1.25); mix-blend-mode: 
 .box__name { margin: 0; font-weight: 800; font-size: 17px; }
 .box__desc { margin: 4px 0 0; color: var(--ink-soft); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .box__price { margin: 6px 0 0; font-weight: 800; }
+.box__btns { flex: none; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .box__more { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13.5px; font-weight: 800; color: var(--ink); cursor: pointer; }
 .box__actions { display: grid; gap: 10px; margin-top: 20px; }
 .box__back { border: 0; background: none; font: inherit; font-weight: 700; color: var(--ink-soft); padding: 6px; cursor: pointer; }
