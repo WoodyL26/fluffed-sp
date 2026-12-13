@@ -69,7 +69,7 @@
   // line: { key, id, sel: [[choiceIdx,...] per group], note, qty }
   let cart = load(CART_KEY, []).filter((l) => ITEMS.has(l.id) && validSel(ITEMS.get(l.id), l.sel) &&
     (CAKES || !ITEMS.get(l.id).wholeCake));   // whole cakes are ordered on the cake page only
-  let customer = load(CUSTOMER_KEY, { name: "", phone: "" });
+  let customer = load(CUSTOMER_KEY, { name: "", phone: "", address: "" });
 
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
   function save() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer)); } catch {} }
@@ -151,7 +151,7 @@
         <a class="cakelink" href="cakes.html">
           <span class="cakelink__imgs">${cat.items.filter((i) => i.img).slice(0, 3).map((i) => `<img src="images/${esc(i.img)}" alt="" loading="lazy" decoding="async">`).join("")}</span>
           <span class="cakelink__text"><b>🎂 Pre-order whole cakes</b>
-            <span>${cat.items.length} cakes · choose size, postcard message, candles and your own pick-up date &amp; time.</span></span>
+            <span>${cat.items.length} cakes · choose size, postcard message, candles, and self pick-up or delivery.</span></span>
           <span class="cakelink__go">Order whole cakes ›</span>
         </a>
       </section>` : `
@@ -378,6 +378,7 @@
     });
     form.addEventListener("change", (e) => {
       if (e.target.name === "pdate") fillSlots(form.ptime, form.pdate.value);
+      if (e.target.name === "pmode") setMode(form);
       limitPicks(); update();
     });
     if (item.wholeCake) fillSlots(form.ptime, form.pdate.value);
@@ -399,10 +400,18 @@
         const okTime = !!form.ptime.value;
         $("#f-pdate").classList.toggle("is-invalid", !okDate);
         $("#f-ptime").classList.toggle("is-invalid", !okTime);
-        if (!okDate) { form.pdate.focus(); toast("Please choose a collection date"); return; }
-        if (!okTime) { form.ptime.focus(); toast("Please choose a collection time"); return; }
+        const mode = form.pmode.value;
+        const address = form.paddr.value.trim();
+        const okAddr = mode !== "delivery" || address.length >= 10;
+        $("#f-paddr").classList.toggle("is-invalid", !okAddr);
+        const word = mode === "delivery" ? "delivery" : "collection";
+        if (!okDate) { form.pdate.focus(); toast(`Please choose a ${word} date`); return; }
+        if (!okTime) { form.ptime.focus(); toast(`Please choose a ${word} time`); return; }
+        if (!okAddr) { form.paddr.focus(); toast("Please enter the delivery address"); return; }
+        if (mode === "delivery") { customer = { ...customer, address }; save(); }
         cake = { msg: form.cakeMsg.value.trim(), candles: form.cakeCandles.value.trim(),
-          knife: form.cakeKnife.value, tag: form.cakeTag.value, date: form.pdate.value, time: form.ptime.value };
+          knife: form.cakeKnife.value, tag: form.cakeTag.value, date: form.pdate.value, time: form.ptime.value,
+          mode, ...(mode === "delivery" ? { address } : {}) };
       }
       addToCart(item.id, sel, form.note.value, qty, cake);
       closeSheet();
@@ -441,7 +450,8 @@
               ${opts.length ? `<div class="line__opts">${esc(opts.join(", "))}</div>` : ""}
               ${l.note ? `<div class="line__opts">Note: ${esc(l.note)}</div>` : ""}
               ${l.cake ? `<div class="line__opts">${esc(cakeText(l.cake).join(" · "))}</div>
-              <div class="line__pickup${pickupOk(l) ? "" : " is-bad"}">🗓️ Pick-up ${esc(pickupText(l.cake))}${pickupOk(l) ? "" : " — date no longer available, please remove and add again"}</div>` : ""}
+              <div class="line__pickup${pickupOk(l) ? "" : " is-bad"}">${isDelivery(l.cake) ? "🚗 Delivery" : "🗓️ Pick-up"} ${esc(pickupText(l.cake))}${pickupOk(l) ? "" : " — date no longer available, please remove and add again"}</div>
+              ${isDelivery(l.cake) ? `<div class="line__opts">To: ${esc(l.cake.address)}</div>` : ""}` : ""}
             </div>
             <div class="line__price">${money(unitPrice(item, l.sel) * l.qty)}</div>
             <div class="line__bottom">
@@ -460,6 +470,7 @@
         ${t.discount ? `<div class="sum sum--promo"><span>Pint bundle (${t.rate * 100}% off pints)</span><span>−${money(t.discount)}</span></div>` : ""}
         ${t.boxFee ? `<div class="sum"><span>${esc(SHOP.boxFeeLabel)} (${t.boxQty} × RM ${(t.boxFee / t.boxQty).toFixed(2)})</span><span>${money(t.boxFee)}</span></div>` : ""}
         <div class="sum sum--total"><span>Total</span><span>${money(t.total)}</span></div>
+        ${cart.some((l) => isDelivery(l.cake)) ? `<p class="sum__note">${esc(DELIVERY_NOTE)}</p>` : ""}
       </div>
       <form id="send-form" novalidate>
         <label class="field" id="f-name">
@@ -500,7 +511,7 @@
 
     const form = $("#send-form");
     form.addEventListener("input", () => {
-      customer = { name: form.name.value, phone: form.phone.value };
+      customer = { ...customer, name: form.name.value, phone: form.phone.value };
       save();
     });
     form.addEventListener("submit", (e) => {
@@ -524,6 +535,16 @@
   /* ---------- whole cake details + self pick-up (one date & time per cake) ---------- */
   const cakeText = (c) => [
     `Message: ${c.msg || "-"}`, `Candles: ${c.candles || "-"}`, `Plastic knife: ${c.knife}`, `Birthday tag: ${c.tag}`];
+  const isDelivery = (c) => !!c && c.mode === "delivery";
+  const DELIVERY_NOTE = "Delivery fee is not included. It is charged separately at the Grab / Lalamove rate.";
+  // pick-up / delivery toggle: show the address box and relabel date & time
+  function setMode(form) {
+    const del = form.pmode.value === "delivery";
+    $("#f-paddr").hidden = !del;
+    $("#p-feenote").hidden = !del;
+    $("#f-pdate > span").textContent = del ? "Delivery date" : "Collection date";
+    $("#f-ptime > span").textContent = del ? "Delivery time" : "Collection time";
+  }
   const pickupText = (c) => (c.date ? niceDate(c.date) : "-") + (c.time ? `, ${to12(c.time)}` : "");
   function cakeSize(item, sel) {
     const gi = item.groups.findIndex((g) => g.choices.some((c) => c.size));
@@ -537,6 +558,7 @@
   // still a valid date and time? (a saved order may be days old)
   function pickupOk(l) {
     if (!l.cake || !l.cake.date || !l.cake.time) return false;
+    if (isDelivery(l.cake) && !l.cake.address) return false;
     const r = pickupRange(ITEMS.get(l.id));
     if (l.cake.date < r.min || (r.max && l.cake.date > r.max)) return false;
     return l.cake.date > TODAY || toMin(l.cake.time) >= klMinutesNow() + 60;
@@ -556,8 +578,16 @@
     const r = pickupRange(item);
     return `
       <div class="pickup">
-        <p class="pickup__title">Self pick-up at Fluffed ${esc(SHOP.branch)}</p>
-        ${r.lead ? `<p class="pickup__hint">Needs at least ${r.lead} days’ pre-order. Earliest pick-up: ${esc(niceDate(r.min))}.</p>` : ""}
+        <p class="pickup__title">Pick-up or delivery</p>
+        <div class="seg" role="radiogroup" aria-label="Pick-up or delivery">
+          <label><input type="radio" name="pmode" value="pickup" checked><span>🏠 Self pick-up</span></label>
+          <label><input type="radio" name="pmode" value="delivery"><span>🚗 Delivery</span></label>
+        </div>
+        <p class="pickup__hint" id="p-feenote" hidden>${esc(DELIVERY_NOTE)}</p>
+        ${r.lead ? `<p class="pickup__hint">Needs at least ${r.lead} days’ pre-order. Earliest date: ${esc(niceDate(r.min))}.</p>` : ""}
+        <label class="field field--inner" id="f-paddr" hidden><span>Delivery address</span>
+          <textarea name="paddr" maxlength="200" autocomplete="street-address" placeholder="Unit no., building / street, area, postcode">${esc(customer.address || "")}</textarea>
+          <span class="field__err">Please enter the full delivery address.</span></label>
         <label class="field field--inner" id="f-pdate"><span>Collection date</span>
           <input name="pdate" type="date" min="${r.min}" ${r.max ? `max="${r.max}"` : ""} required>
           <span class="field__err">Please choose a date from ${esc(niceDate(r.min))}${r.max ? ` to ${esc(niceDate(r.max))}` : ""}.</span></label>
@@ -589,6 +619,7 @@
     if (t.discount) lines.push(`Pint bundle ${t.rate * 100}% off: −${money(t.discount)}`);
     if (t.boxFee) lines.push(`${SHOP.boxFeeLabel} (${t.boxQty} × RM ${(t.boxFee / t.boxQty).toFixed(2)}): ${money(t.boxFee)}`);
     lines.push(`*Total: ${money(t.total)}*`);
+    if (cart.some((l) => isDelivery(l.cake))) lines.push("(Delivery fee not included, charged separately at the Grab / Lalamove rate)");
     if (cakeLines.length) {
       cakeLines.forEach((l) => {
         const item = ITEMS.get(l.id);
@@ -605,10 +636,18 @@
           `Birthday tag: ${c.tag.toLowerCase()}`,
           ...(l.note ? [`Other requests: ${l.note}`] : []),
           "",
-          "*SELF PICK UP:*",
-          `Collection date: ${c.date ? niceDate(c.date) : "-"}`,
-          `Collection time: ${c.time ? to12(c.time) : "-"}`,
-          `Collection venue: ${SHOP.branch}`);
+          ...(isDelivery(c) ? [
+            "*DELIVERY:*",
+            `Delivery date: ${c.date ? niceDate(c.date) : "-"}`,
+            `Delivery time: ${c.time ? to12(c.time) : "-"}`,
+            `Delivery address: ${c.address}`,
+            "Delivery fee: charged separately (Grab / Lalamove rate)",
+          ] : [
+            "*SELF PICK UP:*",
+            `Collection date: ${c.date ? niceDate(c.date) : "-"}`,
+            `Collection time: ${c.time ? to12(c.time) : "-"}`,
+            `Collection venue: ${SHOP.branch}`,
+          ]));
       });
     }
     return lines.join("\n");

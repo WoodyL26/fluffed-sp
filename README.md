@@ -9,7 +9,7 @@ There are two links:
 | Link | For |
 |---|---|
 | https://woodyl26.github.io/fluffed-sp/ | Café menu (dine-in / takeaway orders, opening hours only) |
-| https://woodyl26.github.io/fluffed-sp/cakes.html | Whole cake pre-orders for self pick-up (can be sent any time) |
+| https://woodyl26.github.io/fluffed-sp/cakes.html | Whole cake pre-orders for self pick-up or delivery (can be sent any time) |
 
 Each link has its own order, so a cake order never mixes with a café order.
 
@@ -97,12 +97,17 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   - On the café menu, the Whole Cakes section shows one "Order whole cakes" card that opens the
     cake page. A whole cake in another section (Velvet Cherry) opens straight to that cake.
   - When a customer adds a cake, it asks for a postcard message, number of candles, plastic
-    knife yes/no, birthday tag yes/no, and **its own collection date and time**. Two cakes can
-    have different pick-up times.
+    knife yes/no, birthday tag yes/no, **Self pick-up or Delivery**, and **its own date and
+    time**. Two cakes can have different times, and one can be picked up while the other is
+    delivered.
+  - Delivery asks for the delivery address (the phone remembers the last address typed).
+    The page, the order total and the WhatsApp message all say the delivery fee is not
+    included and is charged separately at the Grab / Lalamove rate.
   - Time slots are every 30 minutes from 12:30pm to 10pm. For today, only slots at least
     1 hour from now are offered.
   - The WhatsApp message repeats the full cake order form for each cake (cake, size, name,
-    contact, message, candles, knife, tag, then SELF PICK UP: date, time, venue).
+    contact, message, candles, knife, tag, then either SELF PICK UP: date, time, venue, or
+    DELIVERY: date, time, address, delivery fee charged separately).
 - `preorderDays: 2`: the earliest collection date is 2 days from today. The latest date is the
   cake's `until` date, if it has one.
 - `pick: 2` on a `"many"` option group: the customer must tick exactly 2 (used for the cookie

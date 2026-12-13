@@ -304,7 +304,7 @@ const MENU = [
   ]},
 
   { id: "wholecakes", name: "Whole Cakes", wholeCake: true,
-    note: "5″ serves 3–5 · 7.5″ serves 6–8 · 10″ serves 10–15.\nImages are for illustration only — cake designs may be updated from time to time. Choose the collection date & time for each cake when you add it.",
+    note: "5″ serves 3–5 · 7.5″ serves 6–8 · 10″ serves 10–15.\nImages are for illustration only — cake designs may be updated from time to time. Choose self pick-up or delivery, and the date & time, for each cake when you add it. Delivery fee is charged separately (Grab / Lalamove rate).",
     items: [
     { id: "whole-ferrero-bar", name: "Ferrero Bar", price: 85, img: "wc-ferrero-bar.jpg", desc: "Dark chocolate brownie, feulletine crunch, hazelnut cream cheese, hazelnut chocolate ganache.", options: [whole(85, 160, 280)] },
     { id: "whole-pistachio-raspberry-bar", name: "Pistachio Raspberry Bar", price: 85, img: "wc-pistachio-raspberry-bar.jpg", desc: "Tart raspberry cheesecake with crunchy pistachio crust, pistachio frangipane and fresh pomegranate. (Contains: Gelatin, pistachio, dairy, egg)", options: [whole(85, 160, 280)] },
