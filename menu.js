@@ -58,6 +58,8 @@ const BLIND_BOX = {
   sweet:  ["waffles", "icecream", "cakes", "cookies", "granola"],
   savory: ["brunch", "savory", "pasta", "burgers", "bites"],
   drink:  ["coffee", "matcha", "tea", "noncoffee", "soda", "frappe", "smoothie"],
+  // the food half of "Surprise me" (1 food + 1 drink): no ice cream or cookies
+  food:   ["waffles", "cakes", "granola", "brunch", "savory", "pasta", "burgers", "bites"],
 };
 
 /* ---------- Option groups (shared by many items) ----------

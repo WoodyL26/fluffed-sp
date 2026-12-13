@@ -99,6 +99,7 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
 - Every menu section with 2 or more pickable items also has a "🎲 Shuffle" button beside its
   title. It picks only from that section (for example only ice cream).
 - `BLIND_BOX` in `menu.js` lists which menu sections each mood picks from.
+  `food` is the food half of Surprise me (now without ice cream and cookies).
   Set `const BLIND_BOX = null;` to hide the button and the section Shuffle buttons.
 - It never picks Christmas or Seasonal items, whole cakes, dine-in only, sold-out items, or
   items without a photo.

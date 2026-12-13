@@ -726,7 +726,7 @@
   // mood = sweet / savory / drink / food, or "cat:<section id>" for one menu section
   function boxPool(mood) {
     const cats = mood.startsWith("cat:") ? [mood.slice(4)]
-      : mood === "food" ? [...BLIND_BOX.sweet, ...BLIND_BOX.savory] : BLIND_BOX[mood] || [];
+      : mood === "food" ? BLIND_BOX.food || [...BLIND_BOX.sweet, ...BLIND_BOX.savory] : BLIND_BOX[mood] || [];
     return MENU.filter((c) => cats.includes(c.id)).flatMap((c) => c.items)
       .filter((i) => (i.img || i.shuffleBy) && !i.soldOut && !i.dineIn && !i.wholeCake && !(i.tags || []).some((t) => SKIP_TAGS.includes(t)))
       .flatMap(boxEntries);
