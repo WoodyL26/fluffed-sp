@@ -48,6 +48,16 @@ const NEWS = [
 const SHOW_HIGHLIGHT_ROW = false;
 const HIGHLIGHT_TITLE = "🎄 Christmas Specials";
 
+/* Blind box: "Can't decide? Let Fluffed pick!" button at the top of the café menu.
+   Each mood lists the menu sections (ids) it picks from. "Surprise me" picks one food + one drink.
+   It never picks: Christmas / Seasonal items, whole cakes, dine-in only, sold out, or items without a photo.
+   Set BLIND_BOX = null to hide the button.                                                            */
+const BLIND_BOX = {
+  sweet:  ["waffles", "icecream", "cakes", "cookies", "granola"],
+  savory: ["brunch", "savory", "pasta", "burgers", "bites"],
+  drink:  ["coffee", "matcha", "tea", "noncoffee", "soda", "frappe", "smoothie"],
+};
+
 /* ---------- Option groups (shared by many items) ----------
    type "one"  = customer picks exactly one (first choice is the default)
    type "many" = customer can tick any number (optional)                    */

@@ -695,6 +695,102 @@
 
   const WA_ICON = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.17.24-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.28Z"/></svg>`;
 
+  /* ---------- blind box: "Can't decide? Let Fluffed pick!" ---------- */
+  const MOODS = [
+    { id: "sweet", icon: "🧇", label: "Something sweet" },
+    { id: "savory", icon: "🍗", label: "Something savory" },
+    { id: "drink", icon: "🥤", label: "A drink" },
+    { id: "surprise", icon: "🎲", label: "Surprise me", sub: "1 food + 1 drink" },
+  ];
+  const SKIP_TAGS = ["Christmas", "Seasonal"];
+  function boxPool(mood) {
+    const cats = mood === "food" ? [...BLIND_BOX.sweet, ...BLIND_BOX.savory] : BLIND_BOX[mood] || [];
+    return MENU.filter((c) => cats.includes(c.id)).flatMap((c) => c.items)
+      .filter((i) => i.img && !i.soldOut && !i.dineIn && !i.wholeCake && !(i.tags || []).some((t) => SKIP_TAGS.includes(t)));
+  }
+  const lastPick = {};
+  function pickFrom(pool, key) {
+    const choices = pool.length > 1 ? pool.filter((i) => i.id !== lastPick[key]) : pool;
+    const item = choices[Math.floor(Math.random() * choices.length)];
+    lastPick[key] = item.id;
+    return item;
+  }
+  // default options: first choice of each "pick 1" group, nothing ticked elsewhere
+  const defaultSel = (item) => item.groups.map((g) => (g.type === "one" ? [0] : []));
+
+  function openBlindBox() {
+    openSheet(`
+      <div class="box">
+        <p class="box__eyebrow">Fluffed blind box</p>
+        <h2 class="box__title" id="sheet-title">🎁 What are you in the mood for?</h2>
+        <div class="box__moods">
+          ${MOODS.map((m) => `<button class="box__mood" type="button" data-mood="${m.id}"><span>${m.icon}</span>${esc(m.label)}${m.sub ? `<small>${esc(m.sub)}</small>` : ""}</button>`).join("")}
+        </div>
+      </div>`);
+    $("#sheet-body").onclick = (e) => { const b = e.target.closest("[data-mood]"); if (b) shuffle(b.dataset.mood); };
+  }
+
+  function shuffle(mood) {
+    const slots = mood === "surprise" ? [["food", boxPool("food")], ["drink", boxPool("drink")]] : [[mood, boxPool(mood)]];
+    if (slots.some(([, pool]) => !pool.length)) { toast("Nothing to pick right now"); return; }
+    const picks = slots.map(([key, pool]) => pickFrom(pool, key));
+    openSheet(`
+      <div class="box">
+        <p class="box__eyebrow">Fluffed blind box</p>
+        <h2 class="box__title" id="sheet-title">Shuffling…</h2>
+        <div class="box__cards box__cards--${picks.length}">
+          ${picks.map((_, n) => `<div class="box__card is-spinning" data-slot="${n}"><img alt="" src="images/${esc(slots[n][1][0].img)}"></div>`).join("")}
+        </div>
+        <div id="box-result" aria-live="polite"></div>
+      </div>`);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cards = [...document.querySelectorAll(".box__card")];
+    let ticks = 0;
+    const total = reduce ? 0 : 14;
+    const step = () => {
+      if (ticks < total) {
+        cards.forEach((card, n) => { const pool = slots[n][1]; card.firstChild.src = "images/" + pool[Math.floor(Math.random() * pool.length)].img; });
+        ticks++;
+        setTimeout(step, 60 + ticks * ticks * 1.6);    // slows down like a wheel
+        return;
+      }
+      cards.forEach((card, n) => { card.firstChild.src = "images/" + picks[n].img; card.classList.remove("is-spinning"); card.classList.add("is-open"); });
+      reveal(mood, picks);
+    };
+    step();
+  }
+
+  function reveal(mood, picks) {
+    const sum = round2(picks.reduce((a, i) => a + unitPrice(i, defaultSel(i)), 0));
+    $(".box__title").textContent = picks.length > 1 ? "🎉 Your Fluffed combo!" : "🎉 Fluffed picked…";
+    $("#box-result").innerHTML = `
+      ${picks.map((i, n) => `
+        <div class="box__pick">
+          <div>
+            <p class="box__name">${esc(i.name)}</p>
+            ${i.desc ? `<p class="box__desc">${esc(i.desc)}</p>` : ""}
+            <p class="box__price">${priceLabel(i)}</p>
+          </div>
+          <button class="box__more" type="button" data-see="${n}">Options ›</button>
+        </div>`).join("")}
+      <div class="box__actions">
+        <button class="btn" type="button" data-addall>Add ${picks.length > 1 ? "both" : "to order"} · ${money(sum)}</button>
+        <button class="btn btn--ghost" type="button" data-again>🔀 Shuffle again</button>
+        <button class="box__back" type="button" data-moods>Change mood</button>
+      </div>`;
+    $("#sheet-body").onclick = (e) => {
+      const see = e.target.closest("[data-see]");
+      if (see) { openItem(picks[Number(see.dataset.see)]); return; }
+      if (e.target.closest("[data-again]")) { shuffle(mood); return; }
+      if (e.target.closest("[data-moods]")) { openBlindBox(); return; }
+      if (e.target.closest("[data-addall]")) {
+        picks.forEach((i) => addToCart(i.id, defaultSel(i), "", 1, null));
+        closeSheet();
+        toast(`Added ${picks.map((i) => i.name).join(" + ")}`);
+      }
+    };
+  }
+
   /* ---------- toast ---------- */
   let toastTimer;
   function toast(msg) {
@@ -714,6 +810,11 @@
   renderFooter();
   renderCartBar();
   renderBadges();
+  const pickBtn = $("#pickme");
+  if (pickBtn && !CAKES && typeof BLIND_BOX !== "undefined" && BLIND_BOX) {
+    pickBtn.hidden = false;
+    pickBtn.addEventListener("click", openBlindBox);
+  }
   const want = new URLSearchParams(location.search).get("item");
   if (CAKES && want && ITEMS.has(want)) openItem(ITEMS.get(want));
 })();

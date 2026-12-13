@@ -88,6 +88,17 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   it has `until: "2026-12-31"`, so the section, the row and the banner all disappear by
   themselves on 1 Jan.
 
+## Blind box ("Can't decide? Let Fluffed pick!")
+
+- The button sits at the top of the café menu. Customers choose a mood (Something sweet,
+  Something savory, A drink, or Surprise me = 1 food + 1 drink). The photos then shuffle, and
+  it reveals a pick with "Add to order", "Options ›", "Shuffle again" and "Change mood".
+- "Add to order" uses the item's default options. "Options ›" opens the normal item screen.
+- `BLIND_BOX` in `menu.js` lists which menu sections each mood picks from.
+  Set `const BLIND_BOX = null;` to hide the button.
+- It never picks Christmas or Seasonal items, whole cakes, dine-in only, sold-out items, or
+  items without a photo.
+
 ## Dine-in only items, whole cakes, pick-2 options
 
 - `dineIn: true`: the item shows on the menu with its photo and description, but it can't be
