@@ -392,13 +392,13 @@ const MENU = [
 
   { id: "tea", name: "Tea", items: [
     // illustrations (no photo yet): each flavour has its own picture, shown in the shuffle and when picked
-    { id: "teabag", shuffleBy: "Flavour", name: "Teabag Tea", price: 10, img: "tea-teabag.svg?v=2", desc: "Flowery Rose Tea, Earl Grey Blue Flower, Chamomile Serenity, Sencha Shokai, Moroccan Mint, Mango Lichee.", options: ["temp", { name: "Flavour", type: "one", choices: [
-      { name: "Flowery rose tea", price: 0, img: "tea-rose.svg?v=2", desc: "Light and fragrant, with a soft rose petal aroma." },
-      { name: "Earl grey blue flower", price: 0, img: "tea-earlgrey.svg?v=2", desc: "Classic black tea with bergamot citrus and blue cornflower petals." },
-      { name: "Chamomile serenity", price: 0, img: "tea-chamomile.svg?v=2", desc: "Gentle chamomile flowers, mellow and soothing with a honey-like sweetness." },
-      { name: "Sencha shokai", price: 0, img: "tea-sencha.svg?v=2", desc: "Japanese green tea, fresh and grassy with a clean finish." },
-      { name: "Moroccan mint", price: 0, img: "tea-mint.svg?v=2", desc: "Green tea with cooling mint, fresh and refreshing." },
-      { name: "Mango lichee", price: 0, img: "tea-mango.svg?v=2", desc: "Fruity and bright, with sweet mango and lychee." } ] }] },
+    { id: "teabag", shuffleBy: "Flavour", name: "Teabag Tea", price: 10, img: "tea-teabag.svg?v=3", desc: "Flowery Rose Tea, Earl Grey Blue Flower, Chamomile Serenity, Sencha Shokai, Moroccan Mint, Mango Lichee.", options: ["temp", { name: "Flavour", type: "one", choices: [
+      { name: "Flowery rose tea", price: 0, img: "tea-rose.svg?v=3", desc: "Light and fragrant, with a soft rose petal aroma." },
+      { name: "Earl grey blue flower", price: 0, img: "tea-earlgrey.svg?v=3", desc: "Classic black tea with bergamot citrus and blue cornflower petals." },
+      { name: "Chamomile serenity", price: 0, img: "tea-chamomile.svg?v=3", desc: "Gentle chamomile flowers, mellow and soothing with a honey-like sweetness." },
+      { name: "Sencha shokai", price: 0, img: "tea-sencha.svg?v=3", desc: "Japanese green tea, fresh and grassy with a clean finish." },
+      { name: "Moroccan mint", price: 0, img: "tea-mint.svg?v=3", desc: "Green tea with cooling mint, fresh and refreshing." },
+      { name: "Mango lichee", price: 0, img: "tea-mango.svg?v=3", desc: "Fruity and bright, with sweet mango and lychee." } ] }] },
     { id: "london-fog", name: "London Fog", price: 15, img: "london-fog.jpg", desc: "Earl grey oat milk tea with earl grey foam.", options: ["temp"] },
     { id: "hello-summer", name: "Hello Summer", price: 16, img: "hello-summer.jpg", desc: "Best thirst quencher! Iced earl grey tea with fresh mango purée & passionfruit pulp." },
   ]},
