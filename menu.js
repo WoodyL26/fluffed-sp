@@ -393,9 +393,12 @@ const MENU = [
   { id: "tea", name: "Tea", items: [
     // illustrations (no photo yet): each flavour has its own picture, shown in the shuffle and when picked
     { id: "teabag", shuffleBy: "Flavour", name: "Teabag Tea", price: 10, img: "tea-teabag.svg", desc: "Flowery Rose Tea, Earl Grey Blue Flower, Chamomile Serenity, Sencha Shokai, Moroccan Mint, Mango Lichee.", options: ["temp", { name: "Flavour", type: "one", choices: [
-      { name: "Flowery rose tea", price: 0, img: "tea-rose.svg" }, { name: "Earl grey blue flower", price: 0, img: "tea-earlgrey.svg" },
-      { name: "Chamomile serenity", price: 0, img: "tea-chamomile.svg" }, { name: "Sencha shokai", price: 0, img: "tea-sencha.svg" },
-      { name: "Moroccan mint", price: 0, img: "tea-mint.svg" }, { name: "Mango lichee", price: 0, img: "tea-mango.svg" } ] }] },
+      { name: "Flowery rose tea", price: 0, img: "tea-rose.svg", desc: "Light and fragrant, with a soft rose petal aroma." },
+      { name: "Earl grey blue flower", price: 0, img: "tea-earlgrey.svg", desc: "Classic black tea with bergamot citrus and blue cornflower petals." },
+      { name: "Chamomile serenity", price: 0, img: "tea-chamomile.svg", desc: "Gentle chamomile flowers, mellow and soothing with a honey-like sweetness." },
+      { name: "Sencha shokai", price: 0, img: "tea-sencha.svg", desc: "Japanese green tea, fresh and grassy with a clean finish." },
+      { name: "Moroccan mint", price: 0, img: "tea-mint.svg", desc: "Green tea with cooling mint, fresh and refreshing." },
+      { name: "Mango lichee", price: 0, img: "tea-mango.svg", desc: "Fruity and bright, with sweet mango and lychee." } ] }] },
     { id: "london-fog", name: "London Fog", price: 15, img: "london-fog.jpg", desc: "Earl grey oat milk tea with earl grey foam.", options: ["temp"] },
     { id: "hello-summer", name: "Hello Summer", price: 16, img: "hello-summer.jpg", desc: "Best thirst quencher! Iced earl grey tea with fresh mango purée & passionfruit pulp." },
   ]},

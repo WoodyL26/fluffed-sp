@@ -323,7 +323,7 @@
         ${g.choices.map((c, ci) => `
           <label class="choice">
             <input type="${g.type === "one" ? "radio" : "checkbox"}" name="g${gi}" value="${ci}" ${g.type === "one" && ci === 0 ? "checked" : ""}>
-            <span>${esc(c.name)}</span>
+            <span>${esc(c.name)}${c.desc ? `<small class="choice__desc">${esc(c.desc)}</small>` : ""}</span>
             ${c.price ? `<em>+RM ${short(c.price)}</em>` : ""}
           </label>`).join("")}
       </fieldset>`;
@@ -737,7 +737,7 @@
     const gi = item.shuffleBy ? item.groups.findIndex((g) => g.name === item.shuffleBy) : -1;
     if (gi < 0) return [base];
     return item.groups[gi].choices.map((c, ci) => ({ ...base, key: `${item.id}#${ci}`,
-      sel: base.sel.map((s, g) => (g === gi ? [ci] : s)), name: `${item.name} · ${c.short || c.name}`, img: c.img || base.img }));
+      sel: base.sel.map((s, g) => (g === gi ? [ci] : s)), name: `${item.name} · ${c.short || c.name}`, img: c.img || base.img, desc: c.desc }));
   }
   const lastPick = {};
   function pickFrom(pool, key) {
@@ -808,7 +808,7 @@
         <div class="box__pick">
           <div>
             <p class="box__name">${esc(p.name)}</p>
-            ${p.item.desc && !p.item.shuffleBy ? `<p class="box__desc">${esc(p.item.desc)}</p>` : ""}
+            ${p.desc || (p.item.desc && !p.item.shuffleBy) ? `<p class="box__desc">${esc(p.desc || p.item.desc)}</p>` : ""}
             <p class="box__price">${priceLabel(p.item)}</p>
           </div>
           <button class="box__more" type="button" data-see="${n}">Options ›</button>
