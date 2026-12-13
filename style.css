@@ -89,8 +89,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .item__price small { font-weight: 600; color: var(--ink-soft); }
 .item__media { position: relative; width: 104px; height: 104px; border-radius: 14px; overflow: hidden; background: #f4efe7; }
 .item__media img { width: 100%; height: 100%; object-fit: cover; }
-.item__media--empty { display: grid; place-items: center; }
-.item__media--empty img { width: 58%; height: auto; opacity: .35; object-fit: contain; mix-blend-mode: multiply; }
+.item__media--none { background: none; height: 100%; min-height: 80px; }   /* no photo: just the + button */
+.item:has(.item__media--none) { align-items: stretch; }
 .item__add {
   position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 50%;
   display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 20px; line-height: 1;
@@ -366,5 +366,8 @@ img[src$="logo.png"] { filter: brightness(1.06) contrast(1.25); mix-blend-mode: 
   flex: none; padding: 7px 12px; border: 1.5px dashed var(--honey); border-radius: 999px; background: #fff7e6;
   color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
 }
-.box__card.is-logo img { object-fit: contain; padding: 18%; background: var(--bg); }
+.box__label { display: none; }
+.box__card.is-text img { display: none; }
+.box__card.is-text .box__label { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; height: 100%; padding: 16px; text-align: center; background: linear-gradient(#e8d9d3, #f6efec); font: 600 22px/1.2 var(--serif); color: var(--ink); }
+.box__label small { font: 800 11px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--honey); }
 .choice__desc { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-soft); line-height: 1.35; }

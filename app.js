@@ -140,7 +140,7 @@
   function mediaHtml(item) {
     return item.img
       ? `<div class="item__media"><img src="images/${esc(item.img)}" alt="" loading="lazy" decoding="async" width="104" height="104"><span class="item__add" aria-hidden="true">+</span></div>`
-      : `<div class="item__media item__media--empty"><img src="images/logo.png" alt="" loading="lazy"><span class="item__add" aria-hidden="true">+</span></div>`;
+      : `<div class="item__media item__media--none"><span class="item__add" aria-hidden="true">+</span></div>`;
   }
 
   function renderMenu() {
@@ -733,7 +733,7 @@
   }
   // one entry per item; an item with  shuffleBy: "Flavour"  gives one entry per flavour, already chosen
   function boxEntries(item) {
-    const base = { item, sel: defaultSel(item), name: item.name, img: item.img || "logo.png", key: item.id };
+    const base = { item, sel: defaultSel(item), name: item.name, img: item.img || "", key: item.id };
     const gi = item.shuffleBy ? item.groups.findIndex((g) => g.name === item.shuffleBy) : -1;
     if (gi < 0) return [base];
     return item.groups[gi].choices.map((c, ci) => ({ ...base, key: `${item.id}#${ci}`,
@@ -771,28 +771,34 @@
         <p class="box__eyebrow">Fluffed blind box${section ? ` · ${esc(section.name)}` : ""}</p>
         <h2 class="box__title" id="sheet-title">Shuffling…</h2>
         <div class="box__cards box__cards--${picks.length}">
-          ${picks.map((_, n) => `<div class="box__card is-spinning" data-slot="${n}"><img alt="" src="images/${esc(slots[n][1][0].img)}"></div>`).join("")}
+          ${picks.map((_, n) => `<div class="box__card is-spinning" data-slot="${n}"><img alt=""><span class="box__label"></span></div>`).join("")}
         </div>
         <div id="box-result" aria-live="polite"></div>
       </div>`);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cards = [...document.querySelectorAll(".box__card")];
+    // a pick with a photo shows the photo; one without (e.g. Teabag Tea) shows its name
+    const paint = (card, e) => {
+      card.classList.toggle("is-text", !e.img);
+      if (e.img) { card.firstChild.src = "images/" + e.img; return; }
+      const [main, ...rest] = e.name.split(" · ");
+      card.lastChild.innerHTML = rest.length ? `<small>${esc(main)}</small>${esc(rest.join(" · "))}` : esc(main);
+    };
+    cards.forEach((card, n) => paint(card, slots[n][1][0]));
     let ticks = 0;
     const total = reduce ? 0 : 14;
     const step = () => {
       if (ticks < total) {
         cards.forEach((card, n) => {
           const pool = slots[n][1], e = pool[Math.floor(Math.random() * pool.length)];
-          card.firstChild.src = "images/" + e.img;
-          card.classList.toggle("is-logo", !e.item.img);
+          paint(card, e);
         });
         ticks++;
         setTimeout(step, 60 + ticks * ticks * 1.6);    // slows down like a wheel
         return;
       }
       cards.forEach((card, n) => {
-        card.firstChild.src = "images/" + picks[n].img;
-        card.classList.toggle("is-logo", !picks[n].item.img);
+        paint(card, picks[n]);
         card.classList.remove("is-spinning"); card.classList.add("is-open");
       });
       reveal(mood, picks);
