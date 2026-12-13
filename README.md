@@ -96,6 +96,8 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   ordered on the cake page (`cakes.html`) only:
   - On the café menu, the Whole Cakes section shows one "Order whole cakes" card that opens the
     cake page. A whole cake in another section (Velvet Cherry) opens straight to that cake.
+    The 3 photos on that card are set by `showcase: [...]` on the Whole Cakes section in
+    `menu.js` (cake ids, in order).
   - When a customer adds a cake, it asks for a postcard message, number of candles, plastic
     knife yes/no, birthday tag yes/no, **Self pick-up or Delivery**, and **its own date and
     time**. Two cakes can have different times, and one can be picked up while the other is

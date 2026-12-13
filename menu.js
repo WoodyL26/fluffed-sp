@@ -304,6 +304,8 @@ const MENU = [
   ]},
 
   { id: "wholecakes", name: "Whole Cakes", wholeCake: true,
+    // 3 photos on the "Order whole cakes" card on the café menu (item ids from this section)
+    showcase: ["whole-onde-onde-cloudcake", "whole-rose-lychee-cloudcake", "whole-dubai-chocolate-cake"],
     note: "5″ serves 3–5 · 7.5″ serves 6–8 · 10″ serves 10–15.\nImages are for illustration only — cake designs may be updated from time to time. Choose self pick-up or delivery, and the date & time, for each cake when you add it. Delivery fee is charged separately (Grab / Lalamove rate).",
     items: [
     { id: "whole-ferrero-bar", name: "Ferrero Bar", price: 85, img: "wc-ferrero-bar.jpg", desc: "Dark chocolate brownie, feulletine crunch, hazelnut cream cheese, hazelnut chocolate ganache.", options: [whole(85, 160, 280)] },

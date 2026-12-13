@@ -149,7 +149,8 @@
       <section class="cat" id="${cat.id}" aria-labelledby="h-${cat.id}">
         <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
         <a class="cakelink" href="cakes.html">
-          <span class="cakelink__imgs">${cat.items.filter((i) => i.img).slice(0, 3).map((i) => `<img src="images/${esc(i.img)}" alt="" loading="lazy" decoding="async">`).join("")}</span>
+          <span class="cakelink__imgs">${(cat.showcase ? cat.showcase.map((id) => cat.items.find((i) => i.id === id)).filter(Boolean) : []).concat(cat.items)
+            .filter((i, n, all) => i.img && all.indexOf(i) === n).slice(0, 3).map((i) => `<img src="images/${esc(i.img)}" alt="" loading="lazy" decoding="async">`).join("")}</span>
           <span class="cakelink__text"><b>🎂 Pre-order whole cakes</b>
             <span>${cat.items.length} cakes · choose size, postcard message, candles, and self pick-up or delivery.</span></span>
           <span class="cakelink__go">Order whole cakes ›</span>
