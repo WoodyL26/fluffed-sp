@@ -146,6 +146,10 @@ const OPTIONS = {
   iceIfIced: { name: "Ice", type: "one", quiet: true, showIf: "Iced", choices: [
     { name: "Normal ice", price: 0 }, { name: "Less ice", price: 0 } ] },
   oatMilk: { name: "Extras", type: "many", choices: [ { name: "Oat milk", price: 1 } ] },
+  matchaExtras: { name: "Extras", type: "many", choices: [
+    { name: "Extra matcha shot", price: 3 }, { name: "Oat milk", price: 1 } ] },
+  hojichaExtras: { name: "Extras", type: "many", choices: [
+    { name: "Extra hojicha shot", price: 3 }, { name: "Oat milk", price: 1 } ] },
 };
 
 /* Ice cream size. Pints get the bundle promo automatically (2 pints 10% off, 3+ pints 20% off). */
@@ -396,8 +400,8 @@ const MENU = [
   ]},
 
   { id: "matcha", name: "Matcha & Hojicha", items: [
-    { id: "matcha-latte", name: "Matcha Latte", price: 15, img: "matcha-latte.jpg", desc: "Earthy matcha green tea with creamy milk.", options: ["temp", "sweet", "iceIfIced", "oatMilk"] },
-    { id: "hojicha-latte", name: "Hojicha Latte", price: 15, img: "hojicha-latte.jpg", desc: "Roasted Japanese green tea with creamy milk — toasty and smooth.", options: ["temp", "sweet", "iceIfIced", "oatMilk"] },
+    { id: "matcha-latte", name: "Matcha Latte", price: 15, img: "matcha-latte.jpg", desc: "Earthy matcha green tea with creamy milk.", options: ["temp", "sweet", "iceIfIced", "matchaExtras"] },
+    { id: "hojicha-latte", name: "Hojicha Latte", price: 15, img: "hojicha-latte.jpg", desc: "Roasted Japanese green tea with creamy milk — toasty and smooth.", options: ["temp", "sweet", "iceIfIced", "hojichaExtras"] },
     { id: "miso-hojicha", hidden: true, name: "Miso Hojicha Latte", price: 17, img: "miso-hojicha.jpg", desc: "Earthy hojicha latte topped with miso caramel foam & roasted soybean powder.", options: ["lessSweet"] },
     { id: "coconut-matcha", hidden: true, name: "Coconut Matcha Cloud", price: 16, img: "coconut-matcha.jpg", desc: "Smooth matcha cloud foam with refreshing coconut water.", options: ["lessSweet", "ice"] },
     { id: "strawberry-oat-matcha", name: "Strawberry Oat Matcha", price: 17, img: "strawberry-oat-matcha.jpg", desc: "Matcha with oat milk & homemade strawberry compote.", options: ["lessSweet", "ice"] },

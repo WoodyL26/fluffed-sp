@@ -153,7 +153,8 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   (Normal / Less sweet), `ice` (Normal ice / Less ice) and `iceIfIced` (the same, shown only after
   the customer picks Iced). They are `quiet: true`: they start on the first choice, and that choice
   is not written in the cart or the WhatsApp order, so the cashier only sees "Less sweet", "Less ice"
-  and so on. `oatMilk` adds Oat milk +RM1 (matcha, hojicha, chocolate).
+  and so on. `oatMilk` adds Oat milk +RM1 (Chocolate). `matchaExtras` / `hojichaExtras` add an extra
+  matcha or hojicha shot +RM3 and Oat milk +RM1 (Matcha Latte, Hojicha Latte).
 - `pick: 2` on a `"many"` option group: the customer must tick exactly 2 (used for the cookie
   gift box flavours).
 
