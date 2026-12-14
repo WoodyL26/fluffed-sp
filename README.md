@@ -50,6 +50,9 @@ Send that link to customers on WhatsApp, Instagram and other channels.
      `{ id: "carbonara", name: "Duck Duck Carbonara", price: 32, soldOut: true, ...`
      To sell it again, remove `soldOut: true,`.
      For your own wording, use text instead of `true`, e.g. `soldOut: "Temporarily unavailable",`
+   - Not on sale yet (e.g. new menu not launched): add `hidden: true,` to the item.
+     It disappears from the menu, the shuffle and the tabs (a section with every item hidden disappears too).
+     To launch it, remove `hidden: true,`. Search menu.js for `hidden: true` to find them all.
      (Yuzu Lemon Tart slice uses this now).
    - Hide an item completely: add `hidden: true,`
 4. Click **Commit changes**. The website updates in about 1 minute.
