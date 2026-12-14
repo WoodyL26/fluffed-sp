@@ -102,6 +102,7 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   "Choose options ›". It can't be added until the customer chooses its options; "Add" then shows
   a reminder. "Use these options" takes them back to the box with the choice and note shown.
   Picks with only optional add-ons can be added straight away ("Options ›" is optional).
+  Sweetness and ice level don't count: they start on Normal.
 - In Surprise me, each of the 2 picks has a "🔀 Change" button: it shuffles only that one and
   keeps the other. "Shuffle both" shuffles both again.
 - Every menu section with 2 or more pickable items also has a "🎲 Shuffle" button beside its
@@ -148,6 +149,11 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
   group. Dishes get all 4 groups with `options: ["hotAddons"]`.
 - Dessert waffle toppings work the same way: `topFruits`, `topSpreads`, `topSauces`, `topBits`
   behind one "＋ Toppings" button. Waffles get all 4 with `options: ["waffleAddons"]`.
+- Drink preferences in `OPTIONS`: `sweet` (Normal / Less sweet / No sugar), `lessSweet`
+  (Normal / Less sweet), `ice` (Normal ice / Less ice) and `iceIfIced` (the same, shown only after
+  the customer picks Iced). They are `quiet: true`: they start on the first choice, and that choice
+  is not written in the cart or the WhatsApp order, so the cashier only sees "Less sweet", "Less ice"
+  and so on. `oatMilk` adds Oat milk +RM1 (matcha, hojicha, chocolate).
 - `pick: 2` on a `"many"` option group: the customer must tick exactly 2 (used for the cookie
   gift box flavours).
 

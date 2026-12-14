@@ -91,6 +91,7 @@
     sel.forEach((s, g) => s.forEach((c) => {
       const ch = item.groups[g].choices[c];
       if (ch.name === "As described") return;
+      if (item.groups[g].quiet && c === 0) return;   // the usual choice (e.g. Normal sweetness) is not written out
       out.push((ch.short || ch.name) + (ch.price && !ch.pint && !ch.size ? ` (+${short(ch.price)})` : ""));
     }));
     return out;
@@ -321,9 +322,9 @@
       return;
     }
     const groupHtml = (g, gi) => `
-      <fieldset class="group">
+      <fieldset class="group" data-g="${gi}">
         <legend class="sr-only">${esc(g.name)}</legend>
-        <p class="group__title">${esc(g.name)} <span class="group__hint">${esc(g.hint || (g.type === "one" ? "Pick 1" : g.pick ? `Pick ${g.pick}` : "Optional"))}</span></p>
+        <p class="group__title">${esc(g.name)} <span class="group__hint">${esc(g.hint || (g.type === "one" && !g.quiet ? "Pick 1" : g.pick ? `Pick ${g.pick}` : "Optional"))}</span></p>
         ${g.choices.map((c, ci) => `
           <label class="choice">
             <input type="${g.type === "one" ? "radio" : "checkbox"}" name="g${gi}" value="${ci}" ${g.type === "one" && ci === 0 ? "checked" : ""}>
@@ -390,10 +391,19 @@
 
     const form = $("#item-form");
     let qty = 1;
-    const readSel = () => item.groups.map((g, gi) =>
+    // a group with  showIf: "Iced"  only shows (and only counts) while a choice named "Iced" is picked
+    const shown = (g, raw) => !g.showIf || item.groups.some((h, hi) => raw[hi].some((c) => h.choices[c].name === g.showIf));
+    const readRaw = () => item.groups.map((g, gi) =>
       [...form.querySelectorAll(`input[name="g${gi}"]:checked`)].map((i) => Number(i.value)));
+    // a hidden group counts as its starting choice (e.g. Normal ice for a hot drink)
+    const readSel = () => {
+      const raw = readRaw();
+      return raw.map((s, gi) => (shown(item.groups[gi], raw) ? s : item.groups[gi].type === "one" ? [0] : []));
+    };
     const update = () => {
       const sel = readSel();
+      const raw = readRaw();
+      form.querySelectorAll("fieldset[data-g]").forEach((el) => { el.hidden = !shown(item.groups[el.dataset.g], raw); });
       form.querySelectorAll("[data-fold]").forEach((el) => {
         let n = 0, rm = 0;
         item.groups.forEach((g, gi) => { if (g.fold === el.dataset.fold) sel[gi].forEach((c) => { n++; rm += g.choices[c].price || 0; }); });
@@ -758,7 +768,8 @@
   // default options: first choice of each "pick 1" group, nothing ticked elsewhere
   const defaultSel = (item) => item.groups.map((g) => (g.type === "one" ? [0] : []));
   // an item with a "pick 1" or "pick N" choice: the customer must choose its options before adding
-  const needsOptions = (item) => item.groups.some((g) => g.type === "one" || g.pick);
+  // (groups marked  quiet: true , like sweetness or ice level, already start on a sensible choice)
+  const needsOptions = (item) => item.groups.some((g) => (g.type === "one" && !g.quiet) || g.pick);
 
   function openBlindBox() {
     openSheet(`

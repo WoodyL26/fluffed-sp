@@ -134,6 +134,18 @@ const OPTIONS = {
     { name: "Oat milk", price: 1 } ] },
 
   shot: { name: "Extras", type: "many", choices: [ { name: "Extra shot", price: 3 } ] },
+
+  // Drink preferences. quiet: true = starts on the first choice, which is not written in the order.
+  // showIf: "Iced" = only shows after the customer picks Iced.
+  sweet: { name: "Sweetness", type: "one", quiet: true, choices: [
+    { name: "Normal", price: 0 }, { name: "Less sweet", price: 0 }, { name: "No sugar", price: 0 } ] },
+  lessSweet: { name: "Sweetness", type: "one", quiet: true, choices: [
+    { name: "Normal", price: 0 }, { name: "Less sweet", price: 0 } ] },
+  ice: { name: "Ice", type: "one", quiet: true, choices: [
+    { name: "Normal ice", price: 0 }, { name: "Less ice", price: 0 } ] },
+  iceIfIced: { name: "Ice", type: "one", quiet: true, showIf: "Iced", choices: [
+    { name: "Normal ice", price: 0 }, { name: "Less ice", price: 0 } ] },
+  oatMilk: { name: "Extras", type: "many", choices: [ { name: "Oat milk", price: 1 } ] },
 };
 
 /* Ice cream size. Pints get the bundle promo automatically (2 pints 10% off, 3+ pints 20% off). */
@@ -367,28 +379,28 @@ const MENU = [
 
   { id: "coffee", name: "Coffee", items: [
     { id: "espresso", name: "Espresso", price: 8, img: "espresso.jpg", desc: "A short, bold shot of our house espresso.", options: ["shot"] },
-    { id: "long-black", name: "Long Black", price: 10, img: "long-black.jpg", desc: "Espresso over water — bold and clean, no milk.", options: ["temp", "shot"] },
-    { id: "latte", name: "Latte", price: 13, img: "latte.jpg", desc: "Espresso with smooth, creamy milk.", options: ["temp", "coffeeExtras"] },
+    { id: "long-black", name: "Long Black", price: 10, img: "long-black.jpg", desc: "Espresso over water — bold and clean, no milk.", options: ["temp", "iceIfIced", "shot"] },
+    { id: "latte", name: "Latte", price: 13, img: "latte.jpg", desc: "Espresso with smooth, creamy milk.", options: ["temp", "iceIfIced", "coffeeExtras"] },
     { id: "cappuccino", name: "Cappuccino", price: 12, img: "cappuccino.jpg", desc: "Espresso with steamed milk and a thick layer of foam.", options: ["coffeeExtras"] },
     { id: "piccolo", name: "Piccolo Latte", price: 11, img: "piccolo.jpg", desc: "A small, strong latte — espresso with a splash of silky milk.", options: ["coffeeExtras"] },
-    { id: "flirty", hidden: true, name: "F’lirty", price: 15, img: "flirty.jpg", desc: "Fluffed’s version of Dirty, made with our house recipe secret cold milk.", options: ["coffeeExtras"] },
-    { id: "tiramisu-latte", name: "Tiramisu Latte", price: 17, img: "tiramisu-latte.jpg", desc: "Iced latte topped with tiramisu mascarpone cream & cocoa powder.", options: ["coffeeExtras"] },
-    { id: "einspanner-latte", hidden: true, name: "Einspanner Latte", price: 17, img: "einspanner-latte.jpg", desc: "Espresso with secret cold milk & velvet cream.", options: ["coffeeExtras"] },
-    { id: "miso-caramel-latte", hidden: true, name: "Miso Caramel Latte", price: 17, img: "miso-caramel-latte.jpg", desc: "Salted caramel latte topped with umami miso foam & roasted soy bean powder.", options: ["coffeeExtras"] },
-    { id: "midnight-mocha", hidden: true, name: "Midnight Mocha", price: 16, img: "midnight-mocha.jpg", desc: "Extra dark chocolate & espresso with velvet cream.", options: ["temp", "coffeeExtras"] },
-    { id: "mont-blanc", hidden: true, name: "Mont Blanc", price: 16, img: "mont-blanc.jpg", desc: "Iced black topped with creamy foam with a hint of citrus & camelia.", options: ["shot"] },
-    { id: "yuzu-sunrise", hidden: true, name: "Yuzu Sunrise", price: 16, img: "yuzu-sunrise.jpg", desc: "When fresh yuzu orange juice meets bold espresso.", options: ["shot"] },
-    { id: "autumn", hidden: true, name: "Autumn", price: 16, img: "autumn.jpg", desc: "Light crisp apple juice with iced shaken maple espresso.", options: ["shot"] },
+    { id: "flirty", hidden: true, name: "F’lirty", price: 15, img: "flirty.jpg", desc: "Fluffed’s version of Dirty, made with our house recipe secret cold milk.", options: ["lessSweet", "coffeeExtras"] },
+    { id: "tiramisu-latte", name: "Tiramisu Latte", price: 17, img: "tiramisu-latte.jpg", desc: "Iced latte topped with tiramisu mascarpone cream & cocoa powder.", options: ["lessSweet", "ice", "coffeeExtras"] },
+    { id: "einspanner-latte", hidden: true, name: "Einspanner Latte", price: 17, img: "einspanner-latte.jpg", desc: "Espresso with secret cold milk & velvet cream.", options: ["lessSweet", "ice", "coffeeExtras"] },
+    { id: "miso-caramel-latte", hidden: true, name: "Miso Caramel Latte", price: 17, img: "miso-caramel-latte.jpg", desc: "Salted caramel latte topped with umami miso foam & roasted soy bean powder.", options: ["lessSweet", "ice", "coffeeExtras"] },
+    { id: "midnight-mocha", hidden: true, name: "Midnight Mocha", price: 16, img: "midnight-mocha.jpg", desc: "Extra dark chocolate & espresso with velvet cream.", options: ["temp", "lessSweet", "iceIfIced", "coffeeExtras"] },
+    { id: "mont-blanc", hidden: true, name: "Mont Blanc", price: 16, img: "mont-blanc.jpg", desc: "Iced black topped with creamy foam with a hint of citrus & camelia.", options: ["lessSweet", "ice", "shot"] },
+    { id: "yuzu-sunrise", hidden: true, name: "Yuzu Sunrise", price: 16, img: "yuzu-sunrise.jpg", desc: "When fresh yuzu orange juice meets bold espresso.", options: ["lessSweet", "ice", "shot"] },
+    { id: "autumn", hidden: true, name: "Autumn", price: 16, img: "autumn.jpg", desc: "Light crisp apple juice with iced shaken maple espresso.", options: ["lessSweet", "ice", "shot"] },
     { id: "duo-float", hidden: true, name: "Duo Coffee Float", price: 19, img: "duo-float.jpg", desc: "For the sleepyheads! Iced latte with coffee ice cream & velvet cream.", options: ["coffeeExtras"] },
     { id: "affogato", name: "Fluffed’s Affogato", price: 17, img: "affogato.jpg", desc: "Espresso, hokeypokey ice cream, honeycomb bits.", options: ["shot"] },
   ]},
 
   { id: "matcha", name: "Matcha & Hojicha", items: [
-    { id: "matcha-latte", name: "Matcha Latte", price: 15, img: "matcha-latte.jpg", desc: "Earthy matcha green tea with creamy milk.", options: ["temp"] },
-    { id: "hojicha-latte", name: "Hojicha Latte", price: 15, img: "hojicha-latte.jpg", desc: "Roasted Japanese green tea with creamy milk — toasty and smooth.", options: ["temp"] },
-    { id: "miso-hojicha", hidden: true, name: "Miso Hojicha Latte", price: 17, img: "miso-hojicha.jpg", desc: "Earthy hojicha latte topped with miso caramel foam & roasted soybean powder." },
-    { id: "coconut-matcha", hidden: true, name: "Coconut Matcha Cloud", price: 16, img: "coconut-matcha.jpg", desc: "Smooth matcha cloud foam with refreshing coconut water." },
-    { id: "strawberry-oat-matcha", name: "Strawberry Oat Matcha", price: 17, img: "strawberry-oat-matcha.jpg", desc: "Matcha with oat milk & homemade strawberry compote." },
+    { id: "matcha-latte", name: "Matcha Latte", price: 15, img: "matcha-latte.jpg", desc: "Earthy matcha green tea with creamy milk.", options: ["temp", "sweet", "iceIfIced", "oatMilk"] },
+    { id: "hojicha-latte", name: "Hojicha Latte", price: 15, img: "hojicha-latte.jpg", desc: "Roasted Japanese green tea with creamy milk — toasty and smooth.", options: ["temp", "sweet", "iceIfIced", "oatMilk"] },
+    { id: "miso-hojicha", hidden: true, name: "Miso Hojicha Latte", price: 17, img: "miso-hojicha.jpg", desc: "Earthy hojicha latte topped with miso caramel foam & roasted soybean powder.", options: ["lessSweet"] },
+    { id: "coconut-matcha", hidden: true, name: "Coconut Matcha Cloud", price: 16, img: "coconut-matcha.jpg", desc: "Smooth matcha cloud foam with refreshing coconut water.", options: ["lessSweet", "ice"] },
+    { id: "strawberry-oat-matcha", name: "Strawberry Oat Matcha", price: 17, img: "strawberry-oat-matcha.jpg", desc: "Matcha with oat milk & homemade strawberry compote.", options: ["lessSweet", "ice"] },
     { id: "uji-float", name: "Uji Matcha Float", price: 19, img: "uji-matcha-float.jpg", desc: "Iced matcha latte & uji matcha ice cream." },
   ]},
 
@@ -400,29 +412,29 @@ const MENU = [
       { name: "Chamomile serenity", price: 0, desc: "Gentle chamomile flowers, mellow and soothing with a honey-like sweetness." },
       { name: "Sencha shokai", price: 0, desc: "Japanese green tea, fresh and grassy with a clean finish." },
       { name: "Moroccan mint", price: 0, desc: "Green tea with cooling mint, fresh and refreshing." },
-      { name: "Mango lichee", price: 0, desc: "Fruity and bright, with sweet mango and lychee." } ] }] },
-    { id: "london-fog", hidden: true, name: "London Fog", price: 15, img: "london-fog.jpg", desc: "Earl grey oat milk tea with earl grey foam.", options: ["temp"] },
-    { id: "hello-summer", hidden: true, name: "Hello Summer", price: 16, img: "hello-summer.jpg", desc: "Best thirst quencher! Iced earl grey tea with fresh mango purée & passionfruit pulp." },
+      { name: "Mango lichee", price: 0, desc: "Fruity and bright, with sweet mango and lychee." } ] }, "sweet", "iceIfIced"] },
+    { id: "london-fog", hidden: true, name: "London Fog", price: 15, img: "london-fog.jpg", desc: "Earl grey oat milk tea with earl grey foam.", options: ["temp", "sweet", "iceIfIced"] },
+    { id: "hello-summer", hidden: true, name: "Hello Summer", price: 16, img: "hello-summer.jpg", desc: "Best thirst quencher! Iced earl grey tea with fresh mango purée & passionfruit pulp.", options: ["lessSweet", "ice"] },
   ]},
 
   { id: "noncoffee", name: "Non-Coffee", items: [
-    { id: "hot-chocolate", name: "Chocolate", price: 15, img: "hot-chocolate.jpg", desc: "Rich, creamy chocolate — cosy hot or refreshing iced.", options: ["temp"] },
-    { id: "einspanner-chocolate", hidden: true, name: "Einspanner Thiccc Chocolate", price: 17, img: "einspanner-chocolate.jpg", desc: "Thiccc iced chocolate with velvety whipped cream." },
-    { id: "blueberry-chocolate", hidden: true, name: "Blueberry Chocolate", price: 16, img: "blueberry-chocolate.jpg", desc: "Luscious iced chocolate with bright & tangy blueberry compote." },
-    { id: "honey-lemon", name: "Honey Lemon", price: 11, img: "honey-lemon.jpg", desc: "Sweet honey with zesty lemon — soothing hot or refreshing iced.", options: ["temp"] },
+    { id: "hot-chocolate", name: "Chocolate", price: 15, img: "hot-chocolate.jpg", desc: "Rich, creamy chocolate — cosy hot or refreshing iced.", options: ["temp", "lessSweet", "iceIfIced", "oatMilk"] },
+    { id: "einspanner-chocolate", hidden: true, name: "Einspanner Thiccc Chocolate", price: 17, img: "einspanner-chocolate.jpg", desc: "Thiccc iced chocolate with velvety whipped cream.", options: ["lessSweet", "ice"] },
+    { id: "blueberry-chocolate", hidden: true, name: "Blueberry Chocolate", price: 16, img: "blueberry-chocolate.jpg", desc: "Luscious iced chocolate with bright & tangy blueberry compote.", options: ["lessSweet", "ice"] },
+    { id: "honey-lemon", name: "Honey Lemon", price: 11, img: "honey-lemon.jpg", desc: "Sweet honey with zesty lemon — soothing hot or refreshing iced.", options: ["temp", "lessSweet", "iceIfIced"] },
     { id: "orange-juice", name: "Cold-Pressed Orange Juice", price: 15, img: "orange-juice.jpg", desc: "Pure cold-pressed orange juice, served without ice." },
   ]},
 
   { id: "soda", name: "Refreshing Soda", items: [
-    { id: "soda-peach", name: "White Peach Strawberry Soda", price: 15, img: "soda-peach.jpg", desc: "Sparkling soda with sweet white peach & strawberry." },
-    { id: "soda-passionfruit", name: "Passionfruit Lemon Soda", price: 15, img: "soda-passionfruit.jpg", desc: "Sparkling soda with tangy passionfruit & zesty lemon." },
-    { id: "apple-soda", hidden: true, name: "Apple Lime Sour Plum Soda", price: 15, img: "apple-soda.jpg", desc: "Sparkling apple juice with lime, dried sour plum & red apple." },
+    { id: "soda-peach", name: "White Peach Strawberry Soda", price: 15, img: "soda-peach.jpg", desc: "Sparkling soda with sweet white peach & strawberry.", options: ["lessSweet", "ice"] },
+    { id: "soda-passionfruit", name: "Passionfruit Lemon Soda", price: 15, img: "soda-passionfruit.jpg", desc: "Sparkling soda with tangy passionfruit & zesty lemon.", options: ["lessSweet", "ice"] },
+    { id: "apple-soda", hidden: true, name: "Apple Lime Sour Plum Soda", price: 15, img: "apple-soda.jpg", desc: "Sparkling apple juice with lime, dried sour plum & red apple.", options: ["lessSweet", "ice"] },
   ]},
 
   { id: "frappe", name: "Frappe", note: "Made with Fluffed’s own ice creams!", items: [
-    { id: "frappe-strawberry", name: "Strawberry & Cream", price: 19, img: "frappe-strawberry.jpg", desc: "Red strawberry ice cream, homemade strawberry compote, whipped cream, strawberry slices." },
-    { id: "frappe-brownie", name: "Chocolate Brownie", price: 20, img: "frappe-brownie.jpg", desc: "Black chocolate ice cream, 80% dark chocolate, homemade chocolate brownie." },
-    { id: "frappe-peppermint", name: "Peppermint Mocha", price: 19, img: "frappe-peppermint.jpg", desc: "Peppermint ice cream, espresso, 80% dark chocolate." },
+    { id: "frappe-strawberry", name: "Strawberry & Cream", price: 19, img: "frappe-strawberry.jpg", desc: "Red strawberry ice cream, homemade strawberry compote, whipped cream, strawberry slices.", options: ["lessSweet"] },
+    { id: "frappe-brownie", name: "Chocolate Brownie", price: 20, img: "frappe-brownie.jpg", desc: "Black chocolate ice cream, 80% dark chocolate, homemade chocolate brownie.", options: ["lessSweet"] },
+    { id: "frappe-peppermint", name: "Peppermint Mocha", price: 19, img: "frappe-peppermint.jpg", desc: "Peppermint ice cream, espresso, 80% dark chocolate.", options: ["lessSweet"] },
   ]},
 
   { id: "smoothie", name: "Real Fruit Smoothies", items: [
