@@ -130,11 +130,13 @@
     return `RM ${short(item.price)}`;
   }
 
+  // soldOut: true shows "Sold out"; soldOut: "Temporarily unavailable" shows that text instead
+  const soldText = (item) => (typeof item.soldOut === "string" ? item.soldOut : "Sold out");
   function tagHtml(item) {
     const tags = [...(item.tags || [])];
-    if (item.soldOut) tags.unshift("Sold out");
+    if (item.soldOut) tags.unshift(soldText(item));
     if (!tags.length) return "";
-    return `<div class="tags">${tags.map((t) => `<span class="tag${t === "Sold out" ? " tag--soldout" : t === "Spicy" ? " tag--spicy" : t === "New" ? " tag--new" : t === "Seasonal" ? " tag--seasonal" : t === "Christmas" ? " tag--xmas" : ""}">${esc(t)}</span>`).join("")}</div>`;
+    return `<div class="tags">${tags.map((t) => `<span class="tag${item.soldOut && t === soldText(item) ? " tag--soldout" : t === "Spicy" ? " tag--spicy" : t === "New" ? " tag--new" : t === "Seasonal" ? " tag--seasonal" : t === "Christmas" ? " tag--xmas" : ""}">${esc(t)}</span>`).join("")}</div>`;
   }
 
   function mediaHtml(item) {
@@ -167,7 +169,7 @@
         <div class="grid">
           ${cat.items.map((item) => `
             <button class="item${item.soldOut ? " is-soldout" : ""}${item.dineIn ? " is-dinein" : ""}" type="button" data-item="${item.id}" ${item.soldOut ? 'aria-disabled="true"' : ""}
-              aria-label="${esc(item.name)}${item.price ? `, RM ${short(item.price)}` : ""}${item.dineIn ? ", dine-in only" : ""}${item.soldOut ? ", sold out" : ""}">
+              aria-label="${esc(item.name)}${item.price ? `, RM ${short(item.price)}` : ""}${item.dineIn ? ", dine-in only" : ""}${item.soldOut ? `, ${soldText(item).toLowerCase()}` : ""}">
               <div>
                 ${tagHtml(item)}
                 <p class="item__name">${esc(item.name)}</p>
@@ -187,7 +189,7 @@
       const btn = e.target.closest("[data-item]");
       if (!btn) return;
       const item = ITEMS.get(btn.dataset.item);
-      if (item.soldOut) { toast("Sorry, this item is sold out today"); return; }
+      if (item.soldOut) { toast(item.soldOut === true ? "Sorry, this item is sold out today" : `Sorry, this item is ${soldText(item).toLowerCase()}`); return; }
       if (!CAKES && item.wholeCake) { location.href = `cakes.html?item=${encodeURIComponent(item.id)}`; return; }
       openItem(item);
     });
@@ -223,7 +225,7 @@
       <div class="hl__row">
         ${picks.map((item) => `
           <button class="hl__card${item.soldOut ? " is-soldout" : ""}" type="button" data-hl="${item.id}"
-            aria-label="${esc(item.name)}${item.price ? `, RM ${short(item.price)}` : ""}${item.dineIn ? ", dine-in only" : ""}${item.soldOut ? ", sold out" : ""}">
+            aria-label="${esc(item.name)}${item.price ? `, RM ${short(item.price)}` : ""}${item.dineIn ? ", dine-in only" : ""}${item.soldOut ? `, ${soldText(item).toLowerCase()}` : ""}">
             <span class="hl__media">${item.img ? `<img src="images/${esc(item.img)}" alt="" loading="lazy" decoding="async" width="150" height="150">` : `<img class="hl__logo" src="images/logo.png" alt="">`}</span>
             ${tagHtml(item)}
             <span class="hl__name">${esc(item.name)}</span>
@@ -234,7 +236,7 @@
       const card = e.target.closest("[data-hl]");
       if (!card) return;
       const item = ITEMS.get(card.dataset.hl);
-      if (item.soldOut) { toast("Sorry, this item is sold out today"); return; }
+      if (item.soldOut) { toast(item.soldOut === true ? "Sorry, this item is sold out today" : `Sorry, this item is ${soldText(item).toLowerCase()}`); return; }
       openItem(item);
     });
   }

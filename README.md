@@ -49,6 +49,8 @@ Send that link to customers on WhatsApp, Instagram and other channels.
    - Sold out today: add `soldOut: true,` to the item, e.g.
      `{ id: "carbonara", name: "Duck Duck Carbonara", price: 32, soldOut: true, ...`
      To sell it again, remove `soldOut: true,`.
+     For your own wording, use text instead of `true`, e.g. `soldOut: "Temporarily unavailable",`
+     (Yuzu Lemon Tart slice uses this now).
    - Hide an item completely: add `hidden: true,`
 4. Click **Commit changes**. The website updates in about 1 minute.
 

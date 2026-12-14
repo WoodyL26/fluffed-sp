@@ -2,7 +2,7 @@
    FLUFFED MENU — edit this file to change the menu.
 
    - Change a price:     edit the number after  price:
-   - Mark sold out:      add  soldOut: true,   to the item
+   - Mark sold out:      add  soldOut: true,   to the item  (or  soldOut: "Temporarily unavailable",  for your own wording)
    - Hide an item:       add  hidden: true,    to the item
    - Photo:              put the photo in /images and set  img: "name.jpg"
    - Options (add-ons):  listed in OPTIONS below, linked by name in  options: [...]
@@ -311,7 +311,7 @@ const MENU = [
     { id: "ic-yuzu", name: "Yuzu Yogurt", price: 11, img: "ic-yuzu.jpg", options: [scoop(11, 34)] },
   ]},
 
-  { id: "cakes", name: "Cakes", items: [
+  { id: "cakes", name: "Cakes", note: "Cake slices are subject to today’s availability at the café.", items: [
     { id: "cake-18-layers-chocolate-cake", name: "18-Layers Chocolate Cake", price: 18, img: "cake-18-layers.jpg", desc: "9 layers of moist chocolate cake and 9 layers of dark chocolate ganache." },
     { id: "cake-blueberry-dream-pie", name: "Blueberry Dream Pie", price: 17, img: "cake-blueberry-pie.jpg", desc: "Almond streusel base, blueberry frangipane, lavender blueberry cheesecake and fresh blueberries. (Contains: Gelatin, almond, dairy, egg)" },
     { id: "cake-dubai-chocolate-cake", name: "Dubai Chocolate cake", price: 20, img: "cake-dubai.jpg", desc: "Chocolate cake with crispy pistachio kunafa filling, dark chocolate mousse and pistachio chocolate truffle. (Contains: Gelatin, pistachio, dairy, egg)" },
@@ -325,7 +325,7 @@ const MENU = [
     { id: "cake-rose-lychee-cloudcake", name: "Rose Lychee Cloudcake", price: 16, img: "cake-rose-lychee.jpg", desc: "Soft cloudcake layered with rose infused cream, lychee and strawberries. (Contains: Gelatin, dairy, egg)" },
     { id: "cake-tiramisu", name: "Tiramisu", price: 18, img: "cake-tiramisu.jpg", desc: "Coffee-soaked sponge cake with mascarpone cream, bittersweet chocolate and caramelized almond chunks. (Contains: Gelatin, almond, dairy, egg)" },
     { id: "cake-ube-cloudcake", name: "Ube Cloudcake", price: 16, img: "cake-ube.jpg", desc: "Vanilla chiffon cake, ube (purple yam) & taro paste, mascarpone cream, fresh coconut flakes." },
-    { id: "cake-yuzu-lemon-tart", name: "Yuzu Lemon Tart", price: 18, img: "cake-yuzu-tart.jpg", desc: "Almond tart shell filled with citrus frangipane, yuzu lemon curd and vanilla bean mousse." },
+    { id: "cake-yuzu-lemon-tart", name: "Yuzu Lemon Tart", price: 18, soldOut: "Temporarily unavailable", img: "cake-yuzu-tart.jpg", desc: "Almond tart shell filled with citrus frangipane, yuzu lemon curd and vanilla bean mousse." },
   ]},
 
   { id: "wholecakes", name: "Whole Cakes", wholeCake: true,
