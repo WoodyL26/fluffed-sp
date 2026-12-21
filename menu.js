@@ -223,7 +223,7 @@ const MENU = [
       allergens: "egg, dairy", desc: "Savory waffle, fried chicken with truffle dip, green salad, fries with choice of sriracha mayo or ranch dip.",
       options: [{ name: "Truffle ice cream", type: "one", choices: [{ name: "Without truffle ice cream", price: 0 }, { name: "With truffle ice cream", price: 4 }] }, "dip", "upsize", "hotAddons"] },
     { id: "fish-waffle", name: "Fish ’n’ Chips Waffle", price: 34, img: "fish-waffle.jpg",
-      allergens: "egg, dairy", desc: "Savory waffle, crispy light battered perch fillet, homemade tartar sauce, green salad, fries with choice of sriracha mayo or ranch dip.", options: ["upsize", "hotAddons"] },
+      allergens: "egg, dairy", desc: "Savory waffle, crispy light battered perch fillet, homemade tartar sauce, green salad, fries with choice of sriracha mayo or ranch dip.", options: ["dip", "upsize", "hotAddons"] },
     { id: "shrimp-waffle", hidden: true, name: "Spicy Mayo Shrimps Waffle", price: 36, img: "shrimp-waffle.jpg",
       allergens: "egg, dairy", desc: "Savory waffle, sriracha mayo crispy shrimps, scrambled egg, green salad, fries with choice of sriracha mayo or ranch dip.", options: ["dip", "upsize", "hotAddons"] },
   ]},

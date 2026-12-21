@@ -112,10 +112,20 @@
     return { count, subtotal: round2(subtotal), rate, discount, boxQty, boxFee, total: round2(subtotal - discount + boxFee) };
   }
 
+  const lineKey = (id, sel, note, cake) =>
+    id + "|" + JSON.stringify(sel) + "|" + note.trim().toLowerCase() + (cake ? "|" + JSON.stringify(cake) : "");
   function addToCart(id, sel, note, qty, cake) {
-    const key = id + "|" + JSON.stringify(sel) + "|" + note.trim().toLowerCase() + (cake ? "|" + JSON.stringify(cake) : "");
+    const key = lineKey(id, sel, note, cake);
     const found = cart.find((l) => l.key === key);
     if (found) found.qty += qty; else cart.push({ key, id, sel, note: note.trim(), qty, ...(cake ? { cake } : {}) });
+    save(); renderCartBar(true); renderBadges();
+  }
+  // Edit in the order: change a line in place. If it now matches another line, the two are joined.
+  function updateLine(line, sel, note, qty, cake) {
+    const key = lineKey(line.id, sel, note, cake);
+    const twin = cart.find((l) => l !== line && l.key === key);
+    if (twin) { twin.qty += qty; cart.splice(cart.indexOf(line), 1); }
+    else Object.assign(line, { key, sel, note: note.trim(), qty }, cake ? { cake } : {});
     save(); renderCartBar(true); renderBadges();
   }
 
@@ -308,7 +318,8 @@
   /* ---------- item sheet ---------- */
   // box: { done(sel, note), note } — opened from the blind box: the button keeps the options
   // for that pick and goes back to the box, instead of adding to the order
-  function openItem(item, preset, box) {
+  // edit: { line, back() } — opened from the order: everything is filled in, and the button saves that line
+  function openItem(item, preset, box, edit) {
     if (item.dineIn) {
       openSheet(`
         ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
@@ -358,6 +369,7 @@
       </div>
       <form id="item-form" novalidate>
         ${box ? `<button class="box__back" type="button" data-backbox style="margin:0 0 8px">‹ Back to your picks</button>` : ""}
+        ${edit ? `<button class="box__back" type="button" data-backorder style="margin:0 0 8px">‹ Back to your order</button>` : ""}
         ${groups}
         ${item.wholeCake ? `
         <fieldset class="group">
@@ -377,7 +389,7 @@
         ${pickupHtml(item)}` : ""}
         <label class="field">
           <span>${item.wholeCake ? "Other requests" : "Note for the kitchen"} <small style="font-weight:600;color:var(--ink-soft)">(optional)</small></span>
-          <textarea name="note" maxlength="120" placeholder="${item.wholeCake ? "e.g. less sweet, gift wrap" : "e.g. less ice, no coriander"}">${box && box.note ? esc(box.note) : ""}</textarea>
+          <textarea name="note" maxlength="120" placeholder="${item.wholeCake ? "e.g. less sweet, gift wrap" : "e.g. less ice, no coriander"}">${esc((edit ? edit.line.note : box && box.note) || "")}</textarea>
         </label>
         <div class="addrow"${box ? ' style="grid-template-columns:1fr"' : ""}>
           ${box ? "" : `<div class="stepper" aria-label="Quantity">
@@ -390,7 +402,8 @@
       </form>`);
 
     const form = $("#item-form");
-    let qty = 1;
+    let qty = edit ? edit.line.qty : 1;
+    const maxQty = Math.max(20, qty);
     // a group with  showIf: "Iced"  only shows (and only counts) while a choice named "Iced" is picked
     const shown = (g, raw) => !g.showIf || item.groups.some((h, hi) => raw[hi].some((c) => h.choices[c].name === g.showIf));
     const readRaw = () => item.groups.map((g, gi) =>
@@ -411,7 +424,7 @@
       });
       if ($("#qty")) $("#qty").textContent = qty;
       $("#add-btn").textContent = box ? `Use these options · ${money(unitPrice(item, readSel()))}`
-        : `Add ${qty > 1 ? qty + " " : ""}· ${money(unitPrice(item, readSel()) * qty)}`;
+        : `${edit ? "Save " : `Add ${qty > 1 ? qty + " " : ""}`}· ${money(unitPrice(item, readSel()) * qty)}`;
     };
     // groups with  pick: N  — stop at N ticks
     const limitPicks = () => item.groups.forEach((g, gi) => {
@@ -440,12 +453,17 @@
       item.groups.forEach((g, gi) => form.querySelectorAll(`input[name="g${gi}"]`).forEach((inp) => { inp.checked = preset[gi].includes(Number(inp.value)); }));
       limitPicks(); syncPhoto();
     }
+    if (edit) {
+      form.querySelectorAll(".fold").forEach((d) => { d.open = !!d.querySelector("input:checked"); });
+      if (edit.line.cake) fillCake(form, item, edit.line.cake);
+    }
     update();
     form.addEventListener("click", (e) => {
       if (box && e.target.closest("[data-backbox]")) { box.done(null); return; }
+      if (edit && e.target.closest("[data-backorder]")) { edit.back(); return; }
       const b = e.target.closest("[data-step]");
       if (!b) return;
-      qty = Math.min(20, Math.max(1, qty + Number(b.dataset.step)));
+      qty = Math.min(maxQty, Math.max(1, qty + Number(b.dataset.step)));
       update();
     });
     form.addEventListener("submit", (e) => {
@@ -474,6 +492,12 @@
           mode, ...(mode === "delivery" ? { address } : {}) };
       }
       if (box) { box.done(sel, form.note.value.trim()); return; }
+      if (edit) {
+        updateLine(edit.line, sel, form.note.value, qty, cake);
+        edit.back();
+        toast(`Updated ${item.name}`);
+        return;
+      }
       addToCart(item.id, sel, form.note.value, qty, cake);
       closeSheet();
       toast(`Added ${qty} × ${item.name}`);
@@ -511,7 +535,7 @@
               ${opts.length ? `<div class="line__opts">${esc(opts.join(", "))}</div>` : ""}
               ${l.note ? `<div class="line__opts">Note: ${esc(l.note)}</div>` : ""}
               ${l.cake ? `<div class="line__opts">${esc(cakeText(l.cake).join(" · "))}</div>
-              <div class="line__pickup${pickupOk(l) ? "" : " is-bad"}">${isDelivery(l.cake) ? "🚗 Delivery" : "🗓️ Pick-up"} ${esc(pickupText(l.cake))}${pickupOk(l) ? "" : " — date no longer available, please remove and add again"}</div>
+              <div class="line__pickup${pickupOk(l) ? "" : " is-bad"}">${isDelivery(l.cake) ? "🚗 Delivery" : "🗓️ Pick-up"} ${esc(pickupText(l.cake))}${pickupOk(l) ? "" : " — date no longer available, please tap Edit to choose a new one"}</div>
               ${isDelivery(l.cake) ? `<div class="line__opts">To: ${esc(l.cake.address)}</div>` : ""}` : ""}
             </div>
             <div class="line__price">${money(unitPrice(item, l.sel) * l.qty)}</div>
@@ -521,7 +545,10 @@
                 <output>${l.qty}</output>
                 <button type="button" data-line="${i}" data-delta="1" aria-label="One more ${esc(item.name)}">+</button>
               </div>
-              <button class="line__remove" type="button" data-remove="${i}">Remove</button>
+              <div class="line__acts">
+                <button class="line__edit" type="button" data-edit="${i}" aria-label="Edit ${esc(item.name)}">Edit</button>
+                <button class="line__remove" type="button" data-remove="${i}" aria-label="Remove ${esc(item.name)}">Remove</button>
+              </div>
             </div>
           </div>`;
         }).join("")}
@@ -559,6 +586,13 @@
         toast("Order cleared");
         return;
       }
+      const ed = e.target.closest("[data-edit]");
+      if (ed) {
+        const line = cart[Number(ed.dataset.edit)];
+        const top = $(".sheet__panel").scrollTop;
+        openItem(ITEMS.get(line.id), line.sel, null, { line, back: () => { openCart(); $(".sheet__panel").scrollTop = top; } });
+        return;
+      }
       const step = e.target.closest("[data-delta]");
       const rm = e.target.closest("[data-remove]");
       if (!step && !rm) return;
@@ -587,7 +621,7 @@
       if (!okName) { form.name.focus(); return; }
       if (!okPhone) { form.phone.focus(); return; }
       const late = cart.find((l) => l.cake && !pickupOk(l));
-      if (late) { toast(`Please remove ${ITEMS.get(late.id).name} and add it again with a new date`); return; }
+      if (late) { toast(`Please edit ${ITEMS.get(late.id).name} and choose a new date`); return; }
       if (!CAKES && !isOpen()) { toast("Sorry, we’re closed right now"); return; }
       sendWhatsApp(name, phone);
     });
@@ -634,6 +668,20 @@
     }
     select.innerHTML = `<option value="">${slots.length ? "Choose a time" : "No time left today — choose another date"}</option>` +
       slots.map((t) => `<option value="${t}" ${keep === t ? "selected" : ""}>${to12(t)}</option>`).join("");
+  }
+  // Edit: put a saved cake's details back in the form. A date or time that has passed is left empty.
+  function fillCake(form, item, c) {
+    form.cakeMsg.value = c.msg || "";
+    form.cakeCandles.value = c.candles || "";
+    form.cakeKnife.value = c.knife || "No";
+    form.cakeTag.value = c.tag || "No";
+    form.pmode.value = isDelivery(c) ? "delivery" : "pickup";
+    if (c.address) form.paddr.value = c.address;
+    setMode(form);
+    const r = pickupRange(item);
+    if (c.date && c.date >= r.min && (!r.max || c.date <= r.max)) form.pdate.value = c.date;
+    fillSlots(form.ptime, form.pdate.value);
+    if ([...form.ptime.options].some((o) => o.value === c.time)) form.ptime.value = c.time;
   }
   function pickupHtml(item) {
     const r = pickupRange(item);
@@ -716,8 +764,9 @@
 
   function sendWhatsApp(name, phone) {
     const url = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(buildMessage(name, phone))}`;
-    const win = window.open(url, "_blank", "noopener");
-    if (!win) location.href = url;
+    // no "noopener" here: with it window.open always returns null, even when the tab did open
+    const win = window.open(url, "_blank");
+    if (win) win.opener = null; else location.href = url;
     openSheet(`
       <div class="done">
         <img src="images/logo.png" alt="" style="width:150px;margin:0 auto;mix-blend-mode:multiply">
