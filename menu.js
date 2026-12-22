@@ -72,6 +72,12 @@ const OPTIONS = {
   dip: { name: "Dip for fries", type: "one", choices: [
     { name: "Sriracha mayo", price: 0 }, { name: "Ranch dip", price: 0 } ] },
 
+  // Pasta: the first choice is the one picked at the start, so each dish starts on the pasta in its name
+  spaghettiFirst: { name: "Choice of pasta", type: "one", choices: [
+    { name: "Spaghetti", price: 0 }, { name: "Penne", price: 0 } ] },
+  penneFirst: { name: "Choice of pasta", type: "one", choices: [
+    { name: "Penne", price: 0 }, { name: "Spaghetti", price: 0 } ] },
+
   upsize: { name: "Upsize", type: "many", choices: [
     { name: "Upsize to full waffle", price: 3 } ] },
 
@@ -230,15 +236,15 @@ const MENU = [
 
   { id: "pasta", name: "Pasta", items: [
     { id: "carbonara", name: "Duck Duck Carbonara", price: 32, img: "carbonara.jpg",
-      allergens: "egg, dairy", desc: "Spaghetti, smoked duck slices, grated cheese, carbonara sauce (made with Grana Padano cheese, egg yolk, duck fat).", options: ["hotAddons"] },
+      allergens: "egg, dairy", desc: "Spaghetti, smoked duck slices, grated cheese, carbonara sauce (made with Grana Padano cheese, egg yolk, duck fat).", options: ["spaghettiFirst", "hotAddons"] },
     { id: "rose-penne", name: "Rosé Tomato Fried Chicken Penne", price: 28, img: "rose-penne.jpg",
-      allergens: "dairy", desc: "Penne, rosé tomato sauce, crispy fried chicken, Grana Padano cheese.", options: ["hotAddons"] },
+      allergens: "dairy", desc: "Penne, rosé tomato sauce, crispy fried chicken, Grana Padano cheese.", options: ["penneFirst", "hotAddons"] },
     { id: "lemon-fish-spaghetti", name: "Lemon Garlic Crispy Fish Spaghetti", price: 28, img: "lemon-fish-spaghetti.jpg",
-      allergens: "dairy", desc: "Spaghetti, dill infused lemon garlic oil, crispy fish fillet, fried capers, Grana Padano cheese.", options: ["hotAddons"] },
+      allergens: "dairy", desc: "Spaghetti, dill infused lemon garlic oil, crispy fish fillet, fried capers, Grana Padano cheese.", options: ["spaghettiFirst", "hotAddons"] },
     { id: "fungi-penne", name: "Four Fungi Truffle Penne", price: 29, img: "fungi-penne.jpg",
-      allergens: "dairy", desc: "Penne, creamy wild truffle sauce, shiitake mushroom, shimeiji mushroom, oyster mushroom, crispy tempura enoki mushroom, nori seaweed.", options: ["hotAddons"] },
+      allergens: "dairy", desc: "Penne, creamy wild truffle sauce, shiitake mushroom, shimeiji mushroom, oyster mushroom, crispy tempura enoki mushroom, nori seaweed.", options: ["penneFirst", "hotAddons"] },
     { id: "tomyam-spaghetti", name: "Creamy Tomyam Spaghetti", price: 29, img: "tomyam-spaghetti.jpg", tags: ["Spicy"],
-      allergens: "dairy, prawn", desc: "Spaghetti, creamy tomyam sauce, prawns, diced chicken, Grana Padano cheese, lime & coriander.", options: ["hotAddons"] },
+      allergens: "dairy, prawn", desc: "Spaghetti, creamy tomyam sauce, prawns, diced chicken, Grana Padano cheese, lime & coriander.", options: ["spaghettiFirst", "hotAddons"] },
   ]},
 
   { id: "burgers", name: "Brioche Burgers", note: "All burgers come with green salad & fries.", items: [
