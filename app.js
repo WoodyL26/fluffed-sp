@@ -439,7 +439,8 @@
       if (!photo) return;
       const sel = readSel();
       const pic = item.groups.flatMap((g, gi) => sel[gi].map((c) => g.choices[c].img)).find(Boolean);
-      photo.src = "images/" + (pic || item.img);
+      const iced = item.imgIced && item.groups.some((g, gi) => sel[gi].some((c) => g.choices[c].name === "Iced"));
+      photo.src = "images/" + (pic || (iced ? item.imgIced : item.img));
     };
     form.addEventListener("change", (e) => {
       syncPhoto();

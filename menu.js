@@ -5,6 +5,7 @@
    - Mark sold out:      add  soldOut: true,   to the item  (or  soldOut: "Temporarily unavailable",  for your own wording)
    - Hide an item:       add  hidden: true,    to the item
    - Photo:              put the photo in /images and set  img: "name.jpg"
+                         imgIced: "name.jpg" is an extra photo shown when the customer picks Iced
    - Options (add-ons):  listed in OPTIONS below, linked by name in  options: [...]
    - Takeaway box fee:   boxFee: 2.5  on a category adds RM2.50 per item (waffles)
    - New / seasonal:     add  tags: ["New"]  or  tags: ["Seasonal"]  — the item gets a badge
@@ -219,7 +220,7 @@ const MENU = [
   { id: "savory", name: "Savory Waffles", boxFee: 2.5, items: [
     { id: "big-breakfast", name: "Fluffed Big Breakfast", price: 38, img: "big-breakfast.jpg",
       allergens: "egg, dairy", desc: "Savory waffle, scrambled egg, choice of beef bacon or smoked chicken sausage, sautéed mushroom, green salad, tater tots, baked beans.",
-      options: [{ name: "Choice of", type: "one", choices: [{ name: "Crispy beef bacon", price: 0 }, { name: "Smoked chicken sausage", price: 0 }] }, "upsize", "hotAddons"] },
+      options: [{ name: "Choice of", type: "one", choices: [{ name: "Crispy beef bacon", price: 0 }, { name: "Smoked chicken sausage", price: 0, img: "big-breakfast-sausage.jpg" }] }, "upsize", "hotAddons"] },
     { id: "honey-butter-waffle", name: "Honey Butter Fried Chicken Waffle", price: 33, img: "honey-butter-waffle.jpg",
       allergens: "egg, dairy", desc: "Savory waffle, honey butter fried chicken, green salad, fries with choice of sriracha mayo or ranch dip.",
       options: [{ name: "Milk ice cream", type: "one", choices: [{ name: "Without milk ice cream", price: 0 }, { name: "With milk ice cream", price: 3 }] }, "dip", "upsize", "hotAddons"] },
@@ -388,7 +389,7 @@ const MENU = [
 
   { id: "coffee", name: "Coffee", items: [
     { id: "espresso", name: "Espresso", price: 8, img: "espresso.jpg", desc: "Pure espresso.", options: ["shot"] },
-    { id: "long-black", name: "Long Black", price: 10, img: "long-black.jpg", desc: "Espresso with water.", options: ["temp", "iceIfIced", "shot"] },
+    { id: "long-black", name: "Long Black", price: 10, img: "long-black.jpg", imgIced: "long-black-iced.jpg", desc: "Espresso with water.", options: ["temp", "iceIfIced", "shot"] },
     { id: "latte", name: "Latte", price: 13, img: "latte.jpg", allergens: "dairy", desc: "Espresso with barista milk.", options: ["temp", "iceIfIced", "coffeeExtras"] },
     { id: "cappuccino", name: "Cappuccino", price: 12, img: "cappuccino.jpg", allergens: "dairy", desc: "Espresso with barista milk, frothed to foamy.", options: ["coffeeExtras"] },
     { id: "piccolo", name: "Piccolo Latte", price: 11, img: "piccolo.jpg", allergens: "dairy", desc: "Espresso with barista milk: less milk, so the espresso tastes stronger.", options: ["coffeeExtras"] },
@@ -396,7 +397,7 @@ const MENU = [
     { id: "tiramisu-latte", name: "Tiramisu Latte", price: 17, img: "tiramisu-latte.jpg", allergens: "dairy", desc: "Iced latte topped with tiramisu mascarpone cream & cocoa powder.", options: ["lessSweet", "ice", "coffeeExtras"] },
     { id: "einspanner-latte", name: "Einspanner Latte", price: 17, img: "einspanner-latte.jpg", allergens: "dairy", desc: "Espresso with secret cold milk & velvet cream.", options: ["lessSweet", "ice", "coffeeExtras"] },
     { id: "miso-caramel-latte", name: "Miso Caramel Latte", price: 17, img: "miso-caramel-latte.jpg", allergens: "dairy, soybean", desc: "Salted caramel latte topped with umami miso foam & roasted soy bean powder.", options: ["lessSweet", "ice", "coffeeExtras"] },
-    { id: "midnight-mocha", name: "Midnight Mocha", price: 16, img: "midnight-mocha.jpg", allergens: "dairy", desc: "Extra dark chocolate & espresso with velvet cream.", options: ["temp", "lessSweet", "iceIfIced", "coffeeExtras"] },
+    { id: "midnight-mocha", name: "Midnight Mocha", price: 16, img: "midnight-mocha.jpg", imgIced: "midnight-mocha-iced.jpg", allergens: "dairy", desc: "Extra dark chocolate & espresso with velvet cream.", options: ["temp", "lessSweet", "iceIfIced", "coffeeExtras"] },
     { id: "mont-blanc", name: "Mont Blanc", price: 16, img: "mont-blanc.jpg", allergens: "dairy", desc: "Iced black topped with creamy foam with a hint of citrus & camelia.", options: ["lessSweet", "ice", "shot"] },
     { id: "yuzu-sunrise", name: "Yuzu Sunrise", price: 16, img: "yuzu-sunrise.jpg", desc: "When fresh yuzu orange juice meets bold espresso.", options: ["lessSweet", "ice", "shot"] },
     { id: "autumn", name: "Autumn", price: 16, img: "autumn.jpg", desc: "Light crisp apple juice with iced shaken maple espresso.", options: ["lessSweet", "ice", "shot"] },
@@ -458,5 +459,6 @@ const MENU = [
     { id: "pin-logo", name: "Fluffed Enamel Pin – Logo", price: 15, img: "pin-logo.jpg", desc: "Enamel pin in Fluffed logo." },
     { id: "pin-cake", name: "Fluffed Enamel Pin – Cake", price: 15, img: "pin-cake.jpg", desc: "Enamel pin in Fluffed signature cake – Rose Lychee Cloudcake." },
     { id: "pin-waffle", name: "Fluffed Enamel Pin – Waffle", price: 15, img: "pin-waffle.jpg", desc: "Enamel pin in Fluffed signature waffle – Pooh Bear’s Favourite." },
+    { id: "tumbler", name: "Fluffed Cloud Travel Cup Set", price: 55, img: "tumbler.jpg", desc: "Fluffed Cloud tumbler with carry strap, in a Fluffed gift box." },
   ]},
 ];
