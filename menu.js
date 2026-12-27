@@ -55,7 +55,7 @@ const HIGHLIGHT_TITLE = "🎄 Christmas Specials";
    The banner never shows there. A section can have its own  viewNote: "..."  used there instead of note. */
 const VIEW_HIDE = ["christmas", "wholecakes"];
 /* Price note on the look-only menu: under the logo and on every item. "" = no note. */
-const VIEW_NOTE = "Dine-in: + 10% service tax on prices shown";
+const VIEW_NOTE = "Dine-in: + 10% service charge on prices shown";
 
 /* Blind box: "Can't decide? Let Fluffed pick!" button at the top of the café menu.
    Each mood lists the menu sections (ids) it picks from. "Surprise me" picks one food + one drink.
@@ -284,7 +284,7 @@ const MENU = [
   { id: "waffles", name: "Dessert Waffles", boxFee: 2.5,
     note: "🎂 It’s your birthday? Enjoy a FREE birthday waffle with 3 scoops of ice cream (any flavour except Pistachio & Avocado).\n" +
           "• Valid 3 days: 1 day before, on, and 1 day after your birthday\n" +
-          "• Min. spend RM60 (before tax) in one receipt\n" +
+          "• Min. spend RM60 (before service charge) in one receipt\n" +
           "• Dine-in only — show your IC at the counter",
     items: [
     { id: "pooh-bear", name: "Pooh Bear’s Favourite", price: 27, img: "pooh-bear.jpg", tags: ["No.1 Bestseller"],
