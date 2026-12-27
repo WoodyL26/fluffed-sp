@@ -51,6 +51,10 @@ const NEWS = [
 const SHOW_HIGHLIGHT_ROW = false;
 const HIGHLIGHT_TITLE = "🎄 Christmas Specials";
 
+/* Look-only menu (menu.html, opened by the QR in the café): section ids that are NOT shown there.
+   The banner never shows there. A section can have its own  viewNote: "..."  used there instead of note. */
+const VIEW_HIDE = ["christmas"];
+
 /* Blind box: "Can't decide? Let Fluffed pick!" button at the top of the café menu.
    Each mood lists the menu sections (ids) it picks from. "Surprise me" picks one food + one drink.
    It never picks: Christmas / Seasonal items, whole cakes, dine-in only, sold out, or items without a photo.
@@ -354,6 +358,7 @@ const MENU = [
     // 3 photos on the "Order whole cakes" card on the café menu (item ids from this section)
     showcase: ["whole-onde-onde-cloudcake", "whole-rose-lychee-cloudcake", "whole-dubai-chocolate-cake"],
     note: "5″ serves 3–5 · 7.5″ serves 6–8 · 10″ serves 10–15.\nImages are for illustration only — cake designs may be updated from time to time. Choose self pick-up or delivery, and the date & time, for each cake when you add it. Delivery fee is charged separately (Grab / Lalamove rate).",
+    viewNote: "5″ serves 3–5 · 7.5″ serves 6–8 · 10″ serves 10–15.\nWhole cakes are by pre-order — please ask our team at the counter.\nImages are for illustration only — cake designs may be updated from time to time.",
     items: [
     { id: "whole-ferrero-bar", name: "Ferrero Bar", price: 85, img: "wc-ferrero-bar.jpg", allergens: "egg, dairy, gelatin, hazelnut", desc: "Dark chocolate brownie, feuilletine crunch, hazelnut cream cheese, hazelnut chocolate ganache.", options: [whole(85, 160, 280)] },
     { id: "whole-pistachio-raspberry-bar", name: "Pistachio Raspberry Bar", price: 85, img: "wc-pistachio-raspberry-bar.jpg", allergens: "egg, dairy, gelatin, pistachio", desc: "Tart raspberry cheesecake with crunchy pistachio crust, pistachio frangipane and fresh pomegranate.", options: [whole(85, 160, 280)] },

@@ -2,8 +2,10 @@
 (() => {
   "use strict";
 
-  // index.html = café menu, cakes.html = whole cake pre-orders (<body data-mode="cakes">)
+  // index.html = café menu, cakes.html = whole cake pre-orders (<body data-mode="cakes">),
+  // menu.html = look only, for the QR in the café (<body data-mode="view">): no order, no WhatsApp
   const CAKES = document.body.dataset.mode === "cakes";
+  const VIEW = document.body.dataset.mode === "view";
   const CART_KEY = CAKES ? "fluffed-cake-cart-v1" : "fluffed-cart-v1";
   const CUSTOMER_KEY = "fluffed-customer-v1";
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -29,6 +31,7 @@
   const ITEMS = new Map();
   for (const cat of MENU) {
     cat.items = cat.items.filter((i) => !i.hidden && live(i));
+    if (VIEW && typeof VIEW_HIDE !== "undefined" && VIEW_HIDE.includes(cat.id)) cat.items = [];
     for (const i of cat.items) i.wholeCake = i.wholeCake ?? cat.wholeCake ?? false;
     // cake page: whole cakes only. Café menu: whole cakes open the cake page instead.
     if (CAKES) cat.items = cat.items.filter((i) => i.wholeCake);
@@ -62,14 +65,14 @@
       el.textContent = `Open now · last call ${to12(SHOP.hours.lastOrder)}`;
       el.classList.remove("is-closed");
     } else {
-      el.textContent = `Closed · orders open at ${to12(SHOP.hours.open)}`;
+      el.textContent = `Closed · ${VIEW ? "we" : "orders"} open at ${to12(SHOP.hours.open)}`;
       el.classList.add("is-closed");
     }
   }
 
   /* ---------- cart state ---------- */
   // line: { key, id, sel: [[choiceIdx,...] per group], note, qty }
-  let cart = load(CART_KEY, []).filter((l) => ITEMS.has(l.id) && validSel(ITEMS.get(l.id), l.sel) &&
+  let cart = VIEW ? [] : load(CART_KEY, []).filter((l) => ITEMS.has(l.id) && validSel(ITEMS.get(l.id), l.sel) &&
     (CAKES || !ITEMS.get(l.id).wholeCake));   // whole cakes are ordered on the cake page only
   let customer = load(CUSTOMER_KEY, { name: "", phone: "", address: "" });
 
@@ -151,16 +154,18 @@
   }
 
   function mediaHtml(item) {
+    if (VIEW) return item.img ? `<div class="item__media"><img src="images/${esc(item.img)}" alt="" loading="lazy" decoding="async" width="104" height="104"></div>` : "";
     return item.img
       ? `<div class="item__media"><img src="images/${esc(item.img)}" alt="" loading="lazy" decoding="async" width="104" height="104"><span class="item__add" aria-hidden="true">+</span></div>`
       : `<div class="item__media item__media--none"><span class="item__add" aria-hidden="true">+</span></div>`;
   }
 
+  const noteOf = (cat) => (VIEW && cat.viewNote) || cat.note;
   function renderMenu() {
     $("#tabs").innerHTML = MENU.filter((c) => c.items.length)
       .map((c) => `<a class="tab" href="#${c.id}" data-tab="${c.id}">${esc(c.name)}</a>`).join("");
 
-    $("#menu").innerHTML = MENU.filter((c) => c.items.length).map((cat) => !CAKES && cat.wholeCake ? `
+    $("#menu").innerHTML = MENU.filter((c) => c.items.length).map((cat) => !CAKES && !VIEW && cat.wholeCake ? `
       <section class="cat" id="${cat.id}" aria-labelledby="h-${cat.id}">
         <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
         <a class="cakelink" href="cakes.html">
@@ -176,7 +181,7 @@
           <h2 class="cat__title" id="h-${cat.id}">${esc(cat.name)}</h2>
           ${!CAKES && boxOn() && boxPool("cat:" + cat.id).length >= 2 ? `<button class="cat__shuffle" type="button" data-shuffle="${cat.id}" aria-label="Shuffle: let Fluffed pick from ${esc(cat.name)}">🎲 Shuffle</button>` : ""}
         </div>
-        ${cat.note ? `<p class="cat__note">${esc(cat.note)}</p>` : ""}
+        ${noteOf(cat) ? `<p class="cat__note">${esc(noteOf(cat))}</p>` : ""}
         <div class="grid">
           ${cat.items.map((item) => `
             <button class="item${item.soldOut ? " is-soldout" : ""}${item.dineIn ? " is-dinein" : ""}" type="button" data-item="${item.id}" ${item.soldOut ? 'aria-disabled="true"' : ""}
@@ -187,7 +192,7 @@
                 ${item.desc ? `<p class="item__desc">${esc(item.desc)}</p>` : ""}
                 ${item.allergens ? `<p class="allergen">Contains ${esc(item.allergens)}</p>` : ""}
                 <p class="item__price" style="margin:0">${priceLabel(item)}</p>
-                ${item.boxFee ? `<p class="boxfee">+ RM ${item.boxFee.toFixed(2)} takeaway box</p>` : ""}
+                ${item.boxFee && !VIEW ? `<p class="boxfee">+ RM ${item.boxFee.toFixed(2)} takeaway box</p>` : ""}
               </div>
               ${mediaHtml(item)}
             </button>`).join("")}
@@ -201,7 +206,7 @@
       if (!btn) return;
       const item = ITEMS.get(btn.dataset.item);
       if (item.soldOut) { toast(item.soldOut === true ? "Sorry, this item is sold out today" : `Sorry, this item is ${soldText(item).toLowerCase()}`); return; }
-      if (!CAKES && item.wholeCake) { location.href = `cakes.html?item=${encodeURIComponent(item.id)}`; return; }
+      if (!CAKES && !VIEW && item.wholeCake) { location.href = `cakes.html?item=${encodeURIComponent(item.id)}`; return; }
       openItem(item);
     });
 
@@ -211,6 +216,7 @@
   /* ---------- news banner + New & Seasonal row ---------- */
   function renderNews() {
     const el = $("#news");
+    if (!el) return;                               // menu.html has no banner
     const page = CAKES ? "cakes" : "menu";
     const list = (typeof NEWS === "undefined" ? [] : NEWS)
       .filter((n) => n && n.text && live(n) && [page, "both"].includes(n.page || "menu"));
@@ -253,6 +259,7 @@
   }
 
   function renderBadges() {
+    if (VIEW) return;
     const qty = {};
     cart.forEach((l) => { qty[l.id] = (qty[l.id] || 0) + l.qty; });
     document.querySelectorAll("[data-item]").forEach((btn) => {
@@ -272,7 +279,7 @@
       <h3>fluffed · ${esc(SHOP.branch.toLowerCase())}</h3>
       <p><a href="${maps}" target="_blank" rel="noopener">${esc(SHOP.address)}</a></p>
       <p>${esc(SHOP.hoursText)}</p>
-      <p>WhatsApp / call: <a href="tel:+${SHOP.whatsapp}">${esc(SHOP.phoneDisplay)}</a></p>
+      <p>${VIEW ? "Call" : "WhatsApp / call"}: <a href="tel:+${SHOP.whatsapp}">${esc(SHOP.phoneDisplay)}</a></p>
       <p>Email: <a href="mailto:${esc(SHOP.email)}">${esc(SHOP.email)}</a></p>`;
   }
 
@@ -320,6 +327,7 @@
   // for that pick and goes back to the box, instead of adding to the order
   // edit: { line, back() } — opened from the order: everything is filled in, and the button saves that line
   function openItem(item, preset, box, edit) {
+    if (VIEW) { openView(item, box); return; }
     if (item.dineIn) {
       openSheet(`
         ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
@@ -505,8 +513,45 @@
     });
   }
 
+  /* ---------- item sheet on the look-only menu: details, options and prices to read, nothing to tap ---------- */
+  function openView(item, box) {
+    const groupHtml = (g) => {
+      const list = g.choices.filter((c) => c.name !== "As described");
+      const full = g === OPTIONS.temp || list.some((c) => c.size || c.pint);   // sizes and hot / iced: show the whole price
+      const hint = g.showIf ? `${g.showIf} only` : g.hint || (g.pick ? `Pick ${g.pick}` : "");
+      return `
+        <div class="vopt">
+          <p class="group__title">${esc(g.name)}${hint ? ` <span class="group__hint">${esc(hint)}</span>` : ""}</p>
+          ${!full && list.every((c) => !c.price && !c.desc) ? `<p class="vopt__line">${list.map((c) => esc(c.name)).join(" / ")}</p>`
+            : `<ul>${list.map((c) => `<li><span>${esc(c.name)}${c.desc ? `<small class="choice__desc">${esc(c.desc)}</small>` : ""}</span>${full ? `<em>RM ${short(round2(item.price + (c.price || 0)))}</em>` : c.price ? `<em>+RM ${short(c.price)}</em>` : ""}</li>`).join("")}</ul>`}
+        </div>`;
+    };
+    const folds = [...new Set(item.groups.map((g) => g.fold).filter(Boolean))];
+    const main = item.groups.filter((g) => !g.fold);
+    openSheet(`
+      ${item.img ? `<img class="sheet__photo" src="images/${esc(item.img)}" alt="${esc(item.name)}">` : ""}
+      <div class="sheet__head" ${item.img ? "" : 'style="padding-top:56px"'}>
+        ${tagHtml(item)}
+        <h2 class="sheet__title" id="sheet-title">${esc(item.name)}</h2>
+        <p class="item__price" style="margin:0 0 6px">${priceLabel(item)}</p>
+        ${item.desc ? `<p class="sheet__desc">${esc(item.desc)}</p>` : ""}
+        ${item.allergens ? `<p class="allergen" style="margin:0">Contains ${esc(item.allergens)}</p>` : ""}
+        ${item.boxFee ? `<p class="boxfee">Takeaway: + RM ${item.boxFee.toFixed(2)} box</p>` : ""}
+      </div>
+      ${main.length ? `<div class="group">${main.map(groupHtml).join("")}</div>` : ""}
+      ${folds.map((f) => `
+      <details class="fold">
+        <summary><span><b class="fold__icon" aria-hidden="true">＋</b> ${esc(f)} <small>(optional)</small></span></summary>
+        <div class="group">${item.groups.filter((g) => g.fold === f).map(groupHtml).join("")}</div>
+      </details>`).join("")}
+      <p class="dinein-note vorder">Kindly order at the counter 🧡</p>
+      ${box ? `<button class="box__back" type="button" data-backbox>‹ Back to your picks</button>` : ""}`);
+    $("#sheet-body").onclick = box ? (e) => { if (e.target.closest("[data-backbox]")) box.done(null); } : null;
+  }
+
   /* ---------- cart bar + cart sheet ---------- */
   function renderCartBar(bump) {
+    if (VIEW) return;
     const t = totals();
     const bar = $("#cartbar");
     bar.hidden = t.count === 0;
@@ -514,7 +559,7 @@
     $("#cartbar-total").textContent = money(t.total);
     if (bump) { bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump"); }
   }
-  $("#cartbar").addEventListener("click", openCart);
+  if (!VIEW) $("#cartbar").addEventListener("click", openCart);
 
   function openCart() {
     if (!cart.length) {
@@ -883,7 +928,7 @@
 
   function reveal(mood, picks) {
     const sum = round2(picks.reduce((a, p) => a + unitPrice(p.item, p.sel), 0));
-    const waiting = (p) => needsOptions(p.item) && !p.done;
+    const waiting = (p) => !VIEW && needsOptions(p.item) && !p.done;
     $(".box__title").textContent = picks.length > 1 ? "🎉 Your Fluffed combo!" : "🎉 Fluffed picked…";
     $("#box-result").innerHTML = `
       ${picks.map((p, n) => `
@@ -896,12 +941,12 @@
             ${waiting(p) ? `<p class="box__need">Choose options to add this</p>` : ""}
           </div>
           <div class="box__btns">
-            <button class="box__more${waiting(p) ? " box__more--need" : ""}" type="button" data-see="${n}">${waiting(p) ? "Choose options ›" : p.done ? "Edit ›" : "Options ›"}</button>
+            <button class="box__more${waiting(p) ? " box__more--need" : ""}" type="button" data-see="${n}">${waiting(p) ? "Choose options ›" : p.done ? "Edit ›" : VIEW ? "Details ›" : "Options ›"}</button>
             ${picks.length > 1 ? `<button class="box__more" type="button" data-reroll="${n}">🔀 Change</button>` : ""}
           </div>
         </div>`).join("")}
       <div class="box__actions">
-        <button class="btn" type="button" data-addall>Add ${picks.length > 1 ? "both" : "to order"} · ${money(sum)}</button>
+        ${VIEW ? `<p class="dinein-note vorder" style="margin:0">Like it? Kindly order at the counter 🧡</p>` : `<button class="btn" type="button" data-addall>Add ${picks.length > 1 ? "both" : "to order"} · ${money(sum)}</button>`}
         <button class="btn btn--ghost" type="button" data-again>🔀 Shuffle ${picks.length > 1 ? "both" : "again"}</button>
         ${mood.startsWith("cat:") ? "" : `<button class="box__back" type="button" data-moods>Change mood</button>`}
       </div>`;

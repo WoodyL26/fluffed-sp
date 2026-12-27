@@ -380,3 +380,13 @@ img[src$="logo.png"] { filter: brightness(1.06) contrast(1.25); mix-blend-mode: 
 .box__card.is-text .box__label { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; height: 100%; padding: 16px; text-align: center; background: linear-gradient(#e8d9d3, #f6efec); font: 600 22px/1.2 var(--serif); color: var(--ink); }
 .box__label small { font: 800 11px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--honey); }
 .choice__desc { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-soft); line-height: 1.35; }
+
+/* ---------- look-only menu (menu.html) ---------- */
+[data-mode="view"] { padding-bottom: 24px; }
+[data-mode="view"] .item:not(:has(.item__media)) { grid-template-columns: 1fr; }
+.vopt + .vopt { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vopt__line { margin: 0; color: var(--ink-soft); }
+.vopt ul { list-style: none; margin: 0; padding: 0; }
+.vopt li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.vopt em { flex: none; font-style: normal; font-weight: 700; font-size: 14px; color: var(--ink-soft); }
+.vorder { text-align: center; margin-bottom: 12px; }

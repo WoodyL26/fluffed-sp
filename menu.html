@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fluffed Café &amp; Dessert Bar · Sri Petaling — Menu</title>
+  <meta name="description" content="Look through the Fluffed Sri Petaling menu, then order at the counter.">
+  <meta name="robots" content="noindex">   <!-- Google should find the ordering page, not this one -->
+  <meta name="theme-color" content="#fbf8f3">
+  <meta property="og:title" content="Fluffed Café & Dessert Bar · Menu">
+  <meta property="og:description" content="Waffles, brunch, pasta, ice cream & drinks. Look through the menu, then order at the counter.">
+  <meta property="og:image" content="https://woodyl26.github.io/fluffed-sp/images/logo.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="images/icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2026-12-27a">
+  <script src="menu.js?v=2026-12-27a" defer></script>
+  <script src="app.js?v=2026-12-27a" defer></script>
+</head>
+<body data-mode="view">
+  <header class="hero">
+    <img class="hero__logo" src="images/logo.png" alt="fluffed — café &amp; dessert bar">
+    <p class="hero__branch">Sri Petaling</p>
+    <p class="status" id="status" aria-live="polite"></p>
+    <p class="hero__how">Take your time to browse, then kindly order at the counter.</p>
+    <button class="pickme" id="pickme" type="button" hidden>🎁 Can’t decide? <b>Let Fluffed pick!</b></button>
+  </header>
+
+  <section class="hl" id="highlights" aria-label="New and seasonal items" hidden></section>
+
+  <nav class="tabs" id="tabs" aria-label="Menu categories"></nav>
+
+  <main id="menu" class="menu"></main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <!-- bottom sheet (item details) -->
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet__backdrop" data-close></div>
+    <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+      <button class="sheet__close" type="button" data-close aria-label="Close">&times;</button>
+      <div class="sheet__body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

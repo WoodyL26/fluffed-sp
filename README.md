@@ -4,12 +4,13 @@ Customers open the link, pick items, and tap **Send order via WhatsApp**.
 WhatsApp opens with the order typed in, addressed to the cashier (016-236 1668).
 There is no payment and no server, only these files.
 
-There are two links:
+There are three links:
 
 | Link | For |
 |---|---|
 | https://woodyl26.github.io/fluffed-sp/ | Café menu (dine-in / takeaway orders, opening hours only) |
 | https://woodyl26.github.io/fluffed-sp/cakes.html | Whole cake pre-orders for self pick-up or delivery (can be sent any time) |
+| https://woodyl26.github.io/fluffed-sp/menu.html | **Look only**, for the QR in the café. Customers browse, then order at the counter. No order, no WhatsApp |
 
 Each link has its own order, so a cake order never mixes with a café order.
 
@@ -19,7 +20,7 @@ Each link has its own order, so a cake order never mixes with a café order.
 |---|---|
 | `menu.js` | **The menu.** Prices, items, add-ons, shop info, opening hours. This is the only file staff need to edit. |
 | `images/` | Product photos (`.jpg`) and the logo. |
-| `index.html`, `cakes.html`, `style.css`, `app.js` | The website itself (café menu page and cake page). No need to touch these. |
+| `index.html`, `cakes.html`, `menu.html`, `style.css`, `app.js` | The website itself (café menu page, cake page and look-only menu). No need to touch these. |
 
 ## Put it online with GitHub Pages (one time, about 10 minutes)
 
@@ -92,6 +93,15 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
 - **Christmas 2026:** the "Christmas Specials" section is at the top of the menu. Every item in
   it has `until: "2026-12-31"`, so the section, the row and the banner all disappear by
   themselves on 1 Jan.
+
+## Look-only menu (`menu.html`)
+
+- It uses the same `menu.js`, so a price, photo or sold-out change shows on every page. There is nothing extra to update.
+- It has no order button, no cart, no WhatsApp and no news banner.
+- Sections listed in `VIEW_HIDE` in `menu.js` don't show there (now `["christmas"]`). To show everything, use `const VIEW_HIDE = [];`
+- Tapping an item shows its photo, description, sizes and add-on prices to read. "Let Fluffed pick" and Shuffle still work, as ideas only.
+- A section can have its own `viewNote: "..."`, used there instead of `note` (Whole Cakes has one).
+- **Do not rename `menu.html`.** The printed QR codes open that exact address.
 
 ## Blind box ("Can't decide? Let Fluffed pick!")
 
