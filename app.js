@@ -160,6 +160,7 @@
       : `<div class="item__media item__media--none"><span class="item__add" aria-hidden="true">+</span></div>`;
   }
 
+  const viewNote = VIEW && typeof VIEW_NOTE === "string" ? VIEW_NOTE : "";
   const noteOf = (cat) => (VIEW && cat.viewNote) || cat.note;
   function renderMenu() {
     $("#tabs").innerHTML = MENU.filter((c) => c.items.length)
@@ -533,7 +534,8 @@
       <div class="sheet__head" ${item.img ? "" : 'style="padding-top:56px"'}>
         ${tagHtml(item)}
         <h2 class="sheet__title" id="sheet-title">${esc(item.name)}</h2>
-        <p class="item__price" style="margin:0 0 6px">${priceLabel(item)}</p>
+        <p class="item__price" style="margin:0 0 ${viewNote ? 0 : 6}px">${priceLabel(item)}</p>
+        ${viewNote ? `<p class="viewnote">${esc(viewNote)}</p>` : ""}
         ${item.desc ? `<p class="sheet__desc">${esc(item.desc)}</p>` : ""}
         ${item.allergens ? `<p class="allergen" style="margin:0">Contains ${esc(item.allergens)}</p>` : ""}
         ${item.boxFee ? `<p class="boxfee">Takeaway: + RM ${item.boxFee.toFixed(2)} box</p>` : ""}
@@ -995,6 +997,7 @@
   setInterval(renderStatus, 60 * 1000);
   renderNews();
   renderMenu();
+  if (viewNote) { $("#viewnote").textContent = viewNote; $("#viewnote").hidden = false; }
   renderHighlights();
   renderFooter();
   renderCartBar();

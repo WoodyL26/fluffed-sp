@@ -98,8 +98,9 @@ a comma or quote is usually missing. Open the file's **History** on GitHub to se
 
 - It uses the same `menu.js`, so a price, photo or sold-out change shows on every page. There is nothing extra to update.
 - It has no order button, no cart, no WhatsApp and no news banner.
-- Sections listed in `VIEW_HIDE` in `menu.js` don't show there (now `["christmas"]`). To show everything, use `const VIEW_HIDE = [];`
+- Sections listed in `VIEW_HIDE` in `menu.js` don't show there (now `["christmas", "wholecakes"]`). To show everything, use `const VIEW_HIDE = [];`
 - Tapping an item shows its photo, description, sizes and add-on prices to read. "Let Fluffed pick" and Shuffle still work, as ideas only.
+- `VIEW_NOTE` in `menu.js` is the 10% dine-in service charge note under the logo and on every item. Use `""` to remove it.
 - A section can have its own `viewNote: "..."`, used there instead of `note` (Whole Cakes has one).
 - **Do not rename `menu.html`.** The printed QR codes open that exact address.
 

@@ -53,7 +53,9 @@ const HIGHLIGHT_TITLE = "🎄 Christmas Specials";
 
 /* Look-only menu (menu.html, opened by the QR in the café): section ids that are NOT shown there.
    The banner never shows there. A section can have its own  viewNote: "..."  used there instead of note. */
-const VIEW_HIDE = ["christmas"];
+const VIEW_HIDE = ["christmas", "wholecakes"];
+/* Price note on the look-only menu: under the logo and on every item. "" = no note. */
+const VIEW_NOTE = "Dine-in: + 10% service charge on prices shown";
 
 /* Blind box: "Can't decide? Let Fluffed pick!" button at the top of the café menu.
    Each mood lists the menu sections (ids) it picks from. "Surprise me" picks one food + one drink.
